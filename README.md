@@ -17,6 +17,12 @@ using Adobe's XMP Toolkit, vendored as prebuilt `XMPCore` and `XMPFiles` binarie
   [spfk-metadata-image](https://github.com/ryanfrancesconi/spfk-metadata-image)
 - All toolkit calls in the process are serialized behind one lock
 
+## Concurrency
+
+Swift 6 language mode with strict concurrency checking. `XMP` is callable from any thread or task
+and blocks while another toolkit call holds the lock. Two calls, such as a parse followed by a
+write, are not atomic together, so a read-modify-write of one file needs serializing by the caller.
+
 ## About
 
 Spongefork is the personal software projects of musician and developer [Ryan Francesconi](https://spongefork.com). Dedicated to creative sound manipulation, his first application, Spongefork, was released in 1999 for macOS 8. From 2026, Spongefork returns as his software container for more musical experimentation. In addition to [software releases](https://spongefork.com/shadowtag/), open source components can be found on his [GitHub page](https://github.com/ryanfrancesconi).
