@@ -76,6 +76,19 @@ struct XMPPacketReviewTests {
         #expect(scene.isAccepted)
     }
 
+    /// On a still saving only the Production fields, a field-owned change still names its field.
+    @Test func productionFieldsOnlyNamesTheOwningField() throws {
+        let edited = try edited([
+            .localized(namespace: Self.dc, name: "title", value: "New"),
+            .simple(namespace: Self.crs, name: "Exposure2012", value: "+1.0"),
+        ])
+
+        let review = try XMPPacketReview(current: try current, edited: edited, ownership: ownership, productionFieldsOnly: true)
+        let reasons = Dictionary(uniqueKeysWithValues: review.refused.map { ($0.property, $0.reason) })
+        #expect(reasons["dc:title"] == "written by the field tag.title; use set_fields")
+        #expect(reasons["crs:Exposure2012"]?.hasPrefix("this file saves only the six Production fields") == true)
+    }
+
     @Test func removingAnotherAppsPropertyNeedsAllowRemoving() throws {
         let edited = try edited([.removal(namespace: Self.crs, name: "Contrast2012"), .simple(namespace: Self.crs, name: "Exposure2012", value: "+1.0")])
 

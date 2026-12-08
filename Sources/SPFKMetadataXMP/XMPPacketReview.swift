@@ -50,18 +50,16 @@ public struct XMPPacketReview: Sendable {
         for key in keys {
             let isRemoval = !editedKeys.contains(key)
 
-            if productionFieldsOnly, !Self.productionKeys.contains(key) {
-                refused.append(Refusal(property: key.path, reason: "this file saves only the six Production fields (xmpDM: cameraAngle, cameraModel, logComment, scene, shotDate, shotLocation)"))
-                continue
-            }
-
             let owned = try ownersOfChange(key, ownership: ownership, current: baseline, edited: edited)
+            let outsideCapability = productionFieldsOnly && !Self.productionKeys.contains(key)
             var keyRefusals: [Refusal] = []
 
             for (path, owner) in owned {
                 switch owner {
                 case let .field(identifier):
                     keyRefusals.append(Refusal(property: path, reason: "written by the field \(identifier); use set_fields"))
+                case _ where outsideCapability:
+                    keyRefusals.append(Refusal(property: path, reason: Self.productionFieldsOnlyReason))
                 case .readOnly:
                     keyRefusals.append(Refusal(property: path, reason: "read-only"))
                 case .unknown where isRemoval && !allowRemoving.contains(key.path):
@@ -104,6 +102,8 @@ public struct XMPPacketReview: Sendable {
         // A change only to a part nothing models still rewrites a struct the product writes.
         return changedFields.isEmpty ? [(key.path, .readOnly)] : changedFields
     }
+
+    static let productionFieldsOnlyReason = "this file saves only the six Production fields (xmpDM: cameraAngle, cameraModel, logComment, scene, shotDate, shotLocation)"
 
     static let productionKeys = Set(XMPEdit.productionElements.map {
         XMPPropertyKey(namespace: "http://ns.adobe.com/xmp/1.0/DynamicMedia/", path: $0.rawValue)
