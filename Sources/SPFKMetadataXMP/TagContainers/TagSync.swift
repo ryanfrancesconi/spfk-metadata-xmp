@@ -168,3 +168,20 @@ public enum TagSync {
         }
     }
 }
+
+/// What an alignment wrote into the rows.
+public struct TagSyncResult: Sendable {
+    /// The plans applied, each change carrying the value it replaced.
+    public var applied: [TagSyncPlan] = []
+
+    /// Files whose XMP packet could not be read or written; their other writes stand.
+    public var xmpFailures: [URL] = []
+
+    public init(applied: [TagSyncPlan] = [], xmpFailures: [URL] = []) {
+        self.applied = applied
+        self.xmpFailures = xmpFailures
+    }
+
+    public var fillCount: Int { applied.reduce(0) { $0 + $1.changes.count { $0.kind == .fill } } }
+    public var resolveCount: Int { applied.reduce(0) { $0 + $1.changes.count { $0.kind == .resolve } } }
+}
