@@ -6,11 +6,14 @@ import SPFKBase
 import SPFKMetadata
 import SPFKMetadataBase
 
-/// An XMP property the toolkit reconciles with a native field `MetaAudioFileDescription` writes,
-/// so an edit to it has to land in that field: on read the native value wins.
+/// An XMP property tied to a native field `MetaAudioFileDescription` writes, so an XMP edit to it
+/// lands in that field too: the toolkit, and the apps built on it, read the native value over the
+/// packet's.
 ///
 /// Limited to fields the description models. A mirrored property with no modeled target (WAV
-/// `DISP`, `cart`, INFO `ISBJ`/`ISRF`) stays in the packet only.
+/// `DISP`, `cart`, INFO `ISBJ`/`ISRF`) stays in the packet only, as do WAV `xmpDM:logComment` and
+/// `xmpDM:genre`, which sound libraries use for Notes and Category Full rather than the comment
+/// and genre the toolkit maps them to.
 struct XMPMirroredField: Sendable {
     let key: XMPPropertyKey
     let isArray: Bool
@@ -68,6 +71,18 @@ struct XMPMirroredField: Sendable {
         }
     }
 
+    private static func iXMLUser(
+        _ keyPath: WritableKeyPath<IXMLUserFields, String?> & Sendable
+    ) -> @Sendable (inout MetaAudioFileDescription, String?) throws -> Void {
+        { description, value in
+            var ixml = try description.iXMLMetadata.map { try IXMLMetadata(xml: $0) } ?? IXMLMetadata()
+            var fields = ixml.userFields ?? IXMLUserFields()
+            fields[keyPath: keyPath] = value
+            ixml.setUserFields(fields)
+            description.iXMLMetadata = ixml.xml
+        }
+    }
+
     /// XMP booleans are `True`/`False`.
     private static func isTrue(_ value: String?) -> Bool? {
         value.map { $0.caseInsensitiveCompare("true") == .orderedSame }
@@ -75,7 +90,8 @@ struct XMPMirroredField: Sendable {
 
     // MARK: - Tables
 
-    /// The WAVE handler's BEXT, iXML and INFO mappings. Tags reach INFO through `infoFrame`.
+    /// The WAVE handler's BEXT, iXML and INFO mappings, except `dc:title`, which sound libraries
+    /// use for FX Name where the handler maps it to `DISP`. Tags reach INFO through `infoFrame`.
     private static let wave: [XMPMirroredField] = [
         .init(bwf, "bext:description", apply: bext(\.sequenceDescription)),
         .init(bwf, "bext:originator", apply: bext(\.originator)),
@@ -97,18 +113,13 @@ struct XMPMirroredField: Sendable {
         .init(dm, "xmpDM:good") { description, value in
             try iXML(\.circled)(&description, isTrue(value).map { $0 ? "TRUE" : "FALSE" })
         },
-        .init(dm, "xmpDM:logComment") { description, value in
-            try tag(.comment)(&description, value)
-            try iXML(\.note)(&description, value)
-        },
 
         .init(dm, "xmpDM:artist", apply: tag(.artist)),
         .init(dm, "xmpDM:engineer", apply: tag(.arranger)),
-        .init(dm, "xmpDM:genre", apply: tag(.genre)),
         .init(dc, "dc:rights", apply: tag(.copyright)),
         .init(dc, "dc:subject", isArray: true, apply: tag(.keywords)),
         .init(dc, "dc:source", apply: tag(.media)),
-        .init(dc, "dc:title", apply: tag(.title)),
+        .init(dc, "dc:title", apply: iXMLUser(\.fxName)),
         .init(riffInfo, "riffinfo:name", apply: tag(.title)),
         .init(xmp, "xmp:CreateDate", apply: tag(.date)),
         .init(xmp, "xmp:CreatorTool", apply: tag(.encoding)),
