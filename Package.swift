@@ -6,7 +6,7 @@ import PackageDescription
 let package = Package(
     name: "spfk-metadata-xmp",
     defaultLocalization: "en",
-    platforms: [.macOS(.v13),],
+    platforms: [.macOS(.v15),],
     products: [
         .library(
             name: "SPFKMetadataXMP",
