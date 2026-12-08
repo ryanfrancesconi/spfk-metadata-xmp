@@ -14,7 +14,7 @@ public struct TagContainerRead: Sendable {
         self.table = table
     }
 
-    public func report(containers: Set<TagContainer>) -> TagContainerReport {
-        TagContainerReport(url: url, values: values, table: table, containers: containers)
+    public func report(containers: Set<TagContainer>, infoGaps: TagInfoGapPolicy = .reportOnly) -> TagContainerReport {
+        TagContainerReport(url: url, values: values, table: table, containers: containers, infoGaps: infoGaps)
     }
 }

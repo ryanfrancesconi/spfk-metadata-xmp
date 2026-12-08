@@ -17,6 +17,10 @@ public enum TagConceptState: Hashable, Sendable {
     /// The values differ only between ``TagConcept/renderingContainers``, each in its own style.
     case rendered
 
+    /// The copies agree, and the only empty slots are INFO fields whose ID3 tag holds the value,
+    /// reported under ``TagInfoGapPolicy/reportOnly``.
+    case infoGap
+
     case conflict
 }
 
@@ -34,6 +38,10 @@ public struct TagConceptReport: Hashable, Sendable {
 
     /// Empty slots in containers the file holds, whatever the ``state``: what a fill writes.
     public let missing: [TagSlot]
+
+    /// Empty INFO slots whose ID3 tag holds the value, under ``TagInfoGapPolicy/reportOnly``;
+    /// never among ``missing``.
+    public let infoGaps: [TagSlot]
 
     public let state: TagConceptState
 }
@@ -66,7 +74,13 @@ public struct TagContainerReport: Sendable {
     /// Compares `values` within `chosen`: a slot in another container is neither read nor reported.
     /// A contested slot is checked against its readings' slots in every container, since it is
     /// reported for information and never written.
-    public init(url: URL, values: TagContainerValues, table: TagConceptTable, containers chosen: Set<TagContainer>) {
+    public init(
+        url: URL,
+        values: TagContainerValues,
+        table: TagConceptTable,
+        containers chosen: Set<TagContainer>,
+        infoGaps: TagInfoGapPolicy = .reportOnly
+    ) {
         self.url = url
         containers = values.containers.intersection(chosen)
         unreadable = values.unreadable.intersection(containers)
@@ -74,7 +88,7 @@ public struct TagContainerReport: Sendable {
         let readable = containers.subtracting(unreadable)
 
         concepts = table.concepts.compactMap { concept in
-            Self.compare(concept, values: values, in: readable)
+            Self.compare(concept, values: values, in: readable, infoGaps: infoGaps)
         }
 
         contested = table.contested.compactMap { contested in
@@ -93,25 +107,37 @@ public struct TagContainerReport: Sendable {
         }
     }
 
-    private static func compare(_ concept: TagConcept, values: TagContainerValues, in readable: Set<TagContainer>) -> TagConceptReport? {
+    private static func compare(
+        _ concept: TagConcept,
+        values: TagContainerValues,
+        in readable: Set<TagContainer>,
+        infoGaps policy: TagInfoGapPolicy
+    ) -> TagConceptReport? {
         let slots = concept.slots.filter { readable.contains($0.container) }
         guard Set(slots.map(\.container)).count >= 2 else { return nil }
 
         let held = slots.compactMap { slot in values.values[slot].map { TagSlotValue(slot: slot, value: $0) } }
         guard held.isNotEmpty else { return nil }
 
-        let missing = slots.filter { values.values[$0] == nil }
-        let state = TagValueComparison.state(of: held, concept: concept, missing: missing)
+        let empty = slots.filter { values.values[$0] == nil }
+        let gaps = policy == .fill ? [] : empty.filter { slot in
+            slot.container == .riffInfo && values.values[TagSlot(.id3, slot.field)] != nil
+        }
+        let missing = empty.filter { !gaps.contains($0) }
+        let infoGaps = policy == .reportOnly ? gaps : []
+
+        var state = TagValueComparison.state(of: held, concept: concept, missing: missing)
+        if state == .agree, infoGaps.isNotEmpty { state = .infoGap }
 
         let saveGroups = Set(slots.map { $0.container == .riffInfo ? TagContainer.id3 : $0.container })
         if saveGroups.count < 2 {
             switch state {
-            case .agree, .missing: return nil
+            case .agree, .missing, .infoGap: return nil
             case .soft, .rendered, .conflict: break
             }
         }
 
-        return TagConceptReport(concept: concept, values: held, missing: missing, state: state)
+        return TagConceptReport(concept: concept, values: held, missing: missing, infoGaps: infoGaps, state: state)
     }
 }
 

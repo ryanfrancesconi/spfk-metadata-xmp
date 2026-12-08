@@ -37,6 +37,10 @@ enum TagValueComparison {
             return .soft
         }
 
+        if isTruncation(normalized) {
+            return .rendered
+        }
+
         if !concept.renderingContainers.isEmpty {
             let inside = Set(normalized.filter { concept.renderingContainers.contains($0.container) }.map(\.value))
             let outside = Set(normalized.filter { !concept.renderingContainers.contains($0.container) }.map(\.value))
@@ -47,5 +51,21 @@ enum TagValueComparison {
         }
 
         return .conflict
+    }
+
+    /// The size of a BEXT chunk's description, in bytes.
+    static let bextDescriptionSize = 256
+
+    /// Whether the BEXT copies are the other copies cut at the chunk's description size, and the
+    /// others agree.
+    private static func isTruncation(_ normalized: [(container: TagContainer, value: String)]) -> Bool {
+        let bextFamily: Set<TagContainer> = [.bext, .iXMLBEXT]
+        let cut = Set(normalized.filter { bextFamily.contains($0.container) }.map(\.value))
+        let others = Set(normalized.filter { !bextFamily.contains($0.container) }.map(\.value))
+
+        guard others.count == 1, let full = others.first, full.utf8.count > bextDescriptionSize, cut.isNotEmpty else { return false }
+
+        // Whitespace collapsed by normalizing can shorten the cut copy by a few bytes.
+        return cut.allSatisfy { $0 == full || full.hasPrefix($0) && $0.utf8.count > bextDescriptionSize - 8 }
     }
 }
