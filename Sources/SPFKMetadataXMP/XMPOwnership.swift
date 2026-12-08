@@ -114,10 +114,11 @@ public struct XMPOwnership: Sendable {
     private let readOnlyNamespaces: Set<String>
 
     /// - Parameter reconciled: properties a format's save takes from its native metadata. Each one
-    ///   not owned by a field becomes read-only.
+    ///   not owned by a field becomes read-only, except a Production field, whose native copy only
+    ///   mirrors the packet.
     public init(claims: XMPFieldClaims, reconciled: Set<XMPPropertyKey> = [], reconciliationUnmeasured: Bool = false) {
         let modeled = Self.modeledProperties(claims: claims).map { property in
-            guard reconciled.contains(property.key), !property.isFieldOwned else { return property }
+            guard reconciled.contains(property.key), !property.isFieldOwned, property.owner != .xmp else { return property }
             return property.with(owner: .readOnly)
         }
 
@@ -146,8 +147,42 @@ public struct XMPOwnership: Sendable {
 
     // MARK: - Reconciled formats
 
-    /// Measured per path extension: the properties a toolkit save takes from native metadata.
-    static let measuredReconciledProperties: [String: Set<XMPPropertyKey>] = [:]
+    /// Measured per path extension: the properties a save shares with native metadata. Each was
+    /// written into the packet alone and read back with the native tags beside it. AVI, WMV and
+    /// SVG were measured on save only; their read is assumed to take the same properties.
+    static let measuredReconciledProperties: [String: Set<XMPPropertyKey>] = {
+        let dc = "http://purl.org/dc/elements/1.1/"
+        let xmp = "http://ns.adobe.com/xap/1.0/"
+        let dm = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+        let rights = "http://ns.adobe.com/xap/1.0/rights/"
+        let photoshop = "http://ns.adobe.com/photoshop/1.0/"
+
+        func keys(_ entries: [(String, String)]) -> Set<XMPPropertyKey> {
+            Set(entries.map { XMPPropertyKey(namespace: $0.0, path: $0.1) })
+        }
+
+        // mvhd dates, tmcd timecodes and `cprt`.
+        let mpeg4 = keys([
+            (xmp, "xmp:CreateDate"), (xmp, "xmp:ModifyDate"),
+            (dm, "xmpDM:startTimecode"), (dm, "xmpDM:altTimecode"), (dc, "dc:rights"),
+        ])
+
+        return [
+            "mov": mpeg4, "mp4": mpeg4, "m4v": mpeg4,
+            // Saved by `StillImageXMP`, which writes native tags only from modeled fields.
+            "dng": [],
+            "avi": keys([
+                (dc, "dc:title"), (dc, "dc:rights"), (dc, "dc:source"), (dc, "dc:type"),
+                (xmp, "xmp:CreatorTool"), (xmp, "xmp:CreateDate"), (photoshop, "photoshop:DateCreated"),
+                (dm, "xmpDM:artist"), (dm, "xmpDM:engineer"), (dm, "xmpDM:genre"), (dm, "xmpDM:logComment"),
+            ]),
+            "wmv": keys([
+                (dc, "dc:title"), (dc, "dc:creator"), (dc, "dc:rights"), (dc, "dc:description"),
+                (rights, "xmpRights:WebStatement"), (xmp, "xmp:CreateDate"),
+            ]),
+            "svg": keys([(dc, "dc:title"), (dc, "dc:description")]),
+        ]
+    }()
 
     /// `[]` for a format the toolkit does not reconcile, `nil` for one it does whose properties
     /// are not measured.

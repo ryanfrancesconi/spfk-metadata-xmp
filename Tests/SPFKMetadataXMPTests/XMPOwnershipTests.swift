@@ -57,6 +57,7 @@ struct XMPOwnershipTests {
             #expect(table.owners(of: XMPPropertyKey(namespace: Self.dm, path: path)) == [.readOnly], "\(path)")
         }
         #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:CreateDate")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:MetadataDate")) == [.readOnly])
         #expect(table.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:format")) == [.readOnly])
     }
 
@@ -85,14 +86,45 @@ struct XMPOwnershipTests {
 
         let table = XMPOwnership(claims: claims, reconciled: [artist, scene, title])
         #expect(table.owners(of: artist) == [.readOnly])
-        #expect(table.owners(of: scene) == [.readOnly])
         #expect(table.owners(of: title) == [.field("tag.title")])
         #expect(XMPOwnership(claims: claims).owners(of: artist) == [.unknown])
     }
 
+    /// A Production field's native copy only mirrors the packet, so a packet edit still writes it.
+    @Test func aReconciledProductionFieldStaysXMP() {
+        let scene = XMPPropertyKey(namespace: Self.dm, path: "xmpDM:scene")
+        #expect(XMPOwnership(claims: claims, reconciled: [scene]).owners(of: scene) == [.xmp])
+
+        let avi = XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.avi"))
+        #expect(avi.owners(of: XMPPropertyKey(namespace: Self.dm, path: "xmpDM:logComment")) == [.xmp])
+    }
+
+    /// A MOV lists the properties its save shares with the movie header and timecode track.
+    @Test func aMOVsOwnersIncludeItsReconciledProperties() {
+        let mov = XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.mov"))
+        #expect(!mov.reconciliationUnmeasured)
+
+        let modify = XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:ModifyDate")
+        #expect(mov.properties.contains { $0.key == modify && $0.owner == .readOnly })
+        #expect(mov.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:rights")) == [.readOnly])
+    }
+
+    /// AVI's RIFF INFO takes values no field models, which a packet edit must not write.
+    @Test func anAVIsUnmodeledReconciledPropertiesAreReadOnly() {
+        let artist = XMPPropertyKey(namespace: Self.dm, path: "xmpDM:artist")
+        let source = XMPPropertyKey(namespace: Self.dc, path: "dc:source")
+        let avi = XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.avi"))
+        let jpeg = XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.jpg"))
+
+        #expect(avi.owners(of: artist) == [.readOnly])
+        #expect(avi.owners(of: source) == [.readOnly])
+        #expect(jpeg.owners(of: artist) == [.unknown])
+    }
+
     /// A reconciled format whose properties nobody measured says so rather than passing as complete.
     @Test func anUnmeasuredReconciledFormatSaysSo() {
-        #expect(XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.mov")).reconciliationUnmeasured)
+        #expect(XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.aif")).reconciliationUnmeasured)
+        #expect(!XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.mov")).reconciliationUnmeasured)
         #expect(!XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.jpg")).reconciliationUnmeasured)
     }
 }

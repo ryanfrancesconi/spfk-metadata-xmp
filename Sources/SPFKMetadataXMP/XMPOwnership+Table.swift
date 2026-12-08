@@ -41,6 +41,7 @@ extension XMPOwnership {
     private static let readOnlyProvenance: [(namespace: XMPModeledNamespace, name: String)] = [
         (xmpBasic, "CreateDate"),
         (xmpBasic, "ModifyDate"),
+        (xmpBasic, "MetadataDate"),
         (xmpBasic, "CreatorTool"),
         (photoshop, "DateCreated"),
         (dublinCore, "format"),
