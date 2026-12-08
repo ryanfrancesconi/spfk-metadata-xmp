@@ -59,6 +59,30 @@ public enum StillImageXMP {
         try write(writes, onto: packet, containers: containers, mirrored: mirrored, url: url)
     }
 
+    /// A raw packet edit on a JPEG, TIFF, DNG or HEIF: the top-level properties differing between
+    /// `baseline` and `edited` are applied to the file's own packet by the toolkit, and each modeled
+    /// field that changes is set in the IIM and EXIF copies already holding it.
+    public static func applyChanges(from baseline: String?, to edited: String, url: URL) throws {
+        let containers = try StillImageContainers(url: url)
+        let current = try currentPacket(containers)
+        let merged = try XMP.merging(changesFrom: baseline, to: edited, onto: current)
+
+        let before = current.flatMap { ImageXMP.readMetadata(fromPacket: $0) } ?? XMPMetadata()
+        let after = try merged.map {
+            guard let metadata = ImageXMP.readMetadata(fromPacket: $0) else {
+                throw XMPReadError.readFailed("The edited packet can't be read")
+            }
+            return metadata
+        } ?? XMPMetadata()
+
+        var mirrored: [XMPField: [String]] = [:]
+        for field in XMPField.allCases where after[field] != before[field] {
+            mirrored[field] = after[field]
+        }
+
+        try store(merged ?? "", containers: containers, mirrored: mirrored, url: url)
+    }
+
     /// `values` set in the file's packet by the toolkit, with no IIM or EXIF copy: `nil` removes a
     /// property.
     static func writeProperties(namespace: String, values: [String: String?], url: URL) throws {
@@ -87,8 +111,16 @@ public enum StillImageXMP {
         mirrored: [XMPField: [String]],
         url: URL
     ) throws {
-        let edited = try XMP.applying(writes, toPacket: packet)
+        try store(XMP.applying(writes, toPacket: packet), containers: containers, mirrored: mirrored, url: url)
+    }
 
+    /// Stores `edited` as the file's packet, an empty one removing it.
+    private static func store(
+        _ edited: String,
+        containers: StillImageContainers,
+        mirrored: [XMPField: [String]],
+        url: URL
+    ) throws {
         guard !edited.isEmpty else {
             try ImageXMP.writeContainers(packet: nil, mirrored: mirrored, url: url)
             return
