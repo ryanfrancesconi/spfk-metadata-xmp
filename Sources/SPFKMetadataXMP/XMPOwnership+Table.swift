@@ -44,6 +44,7 @@ extension XMPOwnership {
         (xmpBasic, "MetadataDate"),
         (xmpBasic, "CreatorTool"),
         (photoshop, "DateCreated"),
+        (photoshop, "DateTimeOriginal"),
         (dublinCore, "format"),
     ]
 

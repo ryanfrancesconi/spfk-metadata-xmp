@@ -59,6 +59,9 @@ struct XMPOwnershipTests {
         #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:CreateDate")) == [.readOnly])
         #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:MetadataDate")) == [.readOnly])
         #expect(table.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:format")) == [.readOnly])
+        for name in ["DateCreated", "DateTimeOriginal"] {
+            #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/photoshop/1.0/", path: "photoshop:\(name)")) == [.readOnly], "\(name)")
+        }
     }
 
     @Test func mirroredAndProductNamespacesAreReadOnlyWhole() {
