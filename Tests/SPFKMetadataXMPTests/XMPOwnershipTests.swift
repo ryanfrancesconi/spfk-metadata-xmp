@@ -1,0 +1,98 @@
+// Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-metadata-xmp
+
+import Foundation
+import SPFKMetadataImage
+import SPFKMetadataXMP
+import Testing
+
+/// Every XMP property gets one owner, so a packet edit never fights the store that writes it.
+@Suite
+struct XMPOwnershipTests {
+    static let dc = "http://purl.org/dc/elements/1.1/"
+    static let dm = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
+    static let product = "http://ns.example.com/product/1.0/"
+
+    let claims = XMPFieldClaims(
+        fields: [.title: "tag.title", .creators: "tag.creator", .contactEmail: "tag.contactEmail", .contactCity: "tag.contactCity"],
+        productionHints: [.scene: "xmp.xmpDM:scene"],
+        productNamespaces: [XMPModeledNamespace(uri: product, prefix: "product")]
+    )
+
+    @Test func aClaimedFieldOwnsItsProperty() {
+        let table = XMPOwnership(claims: claims)
+        #expect(table.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:title")) == [.field("tag.title")])
+        #expect(table.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:creator")) == [.field("tag.creator")])
+    }
+
+    /// Label, label color and copyright status have no field, and a `.tags` save rewrites them.
+    @Test func anUnclaimedModeledFieldIsReadOnly() {
+        let table = XMPOwnership(claims: claims)
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:Label")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/rights/", path: "xmpRights:Marked")) == [.readOnly])
+    }
+
+    @Test func productionFieldsAreXMPWithTheirFieldAsAHint() throws {
+        let table = XMPOwnership(claims: claims)
+        let scene = try #require(table.properties.first { $0.path == "xmpDM:scene" })
+        #expect(scene.owner == .xmp)
+        #expect(scene.fieldHint == "xmp.xmpDM:scene")
+        #expect(table.owners(of: XMPPropertyKey(namespace: Self.dm, path: "xmpDM:cameraAngle")) == [.xmp])
+    }
+
+    /// One top-level struct, several owners: a diff reaching it must answer for each.
+    @Test func aStructListsAnOwnerPerField() throws {
+        let table = XMPOwnership(claims: claims)
+        let key = XMPPropertyKey(namespace: XMPField.contactEmail.namespace, path: "\(XMPField.contactEmail.prefix):CreatorContactInfo")
+        let owners = table.owners(of: key)
+        #expect(owners.contains(.field("tag.contactEmail")))
+        #expect(owners.contains(.field("tag.contactCity")))
+        #expect(owners.contains(.readOnly))
+        let prefix = XMPField.contactEmail.prefix
+        #expect(table.properties.contains { $0.path == "\(prefix):CreatorContactInfo/\(prefix):CiEmailWork" && $0.valueType == .struct })
+    }
+
+    @Test func technicalAndProvenanceValuesAreReadOnly() {
+        let table = XMPOwnership(claims: claims)
+        for path in ["xmpDM:duration", "xmpDM:Tracks", "xmpDM:startTimecode", "xmpDM:altTimecode", "xmpDM:startTimeScale", "xmpDM:projectRef"] {
+            #expect(table.owners(of: XMPPropertyKey(namespace: Self.dm, path: path)) == [.readOnly], "\(path)")
+        }
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/", path: "xmp:CreateDate")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: Self.dc, path: "dc:format")) == [.readOnly])
+    }
+
+    @Test func mirroredAndProductNamespacesAreReadOnlyWhole() {
+        let table = XMPOwnership(claims: claims)
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/exif/1.0/", path: "exif:DateTimeOriginal")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/tiff/1.0/", path: "tiff:Make")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/xap/1.0/mm/", path: "xmpMM:History")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/creatorAtom/1.0/", path: "creatorAtom:macAtom")) == [.readOnly])
+        #expect(table.owners(of: XMPPropertyKey(namespace: Self.product, path: "product:Develop")) == [.readOnly])
+    }
+
+    @Test func otherAppsNamespacesAreUnknown() {
+        let table = XMPOwnership(claims: claims)
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://ns.adobe.com/camera-raw-settings/1.0/", path: "crs:Exposure2012")) == [.unknown])
+        #expect(table.owners(of: XMPPropertyKey(namespace: "http://www.metadataworkinggroup.com/schemas/regions/", path: "mwg-rs:Regions")) == [.unknown])
+        #expect(!table.namespaces.contains { $0.prefix == "crs" })
+    }
+
+    /// A property a format's save takes from native metadata cannot be an `xmp` or `unknown` write,
+    /// but a field that owns one keeps it.
+    @Test func reconciledPropertiesBecomeReadOnlyUnlessAFieldOwnsThem() {
+        let artist = XMPPropertyKey(namespace: Self.dm, path: "xmpDM:artist")
+        let scene = XMPPropertyKey(namespace: Self.dm, path: "xmpDM:scene")
+        let title = XMPPropertyKey(namespace: Self.dc, path: "dc:title")
+
+        let table = XMPOwnership(claims: claims, reconciled: [artist, scene, title])
+        #expect(table.owners(of: artist) == [.readOnly])
+        #expect(table.owners(of: scene) == [.readOnly])
+        #expect(table.owners(of: title) == [.field("tag.title")])
+        #expect(XMPOwnership(claims: claims).owners(of: artist) == [.unknown])
+    }
+
+    /// A reconciled format whose properties nobody measured says so rather than passing as complete.
+    @Test func anUnmeasuredReconciledFormatSaysSo() {
+        #expect(XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.mov")).reconciliationUnmeasured)
+        #expect(!XMPOwnership(claims: claims, url: URL(fileURLWithPath: "/tmp/a.jpg")).reconciliationUnmeasured)
+    }
+}
