@@ -12,6 +12,7 @@ extension MetaAudioFileDescription {
     /// Native-owned (WAV, MP3): an edit to a property the native metadata mirrors is applied to
     /// that native field, and the whole edit is merged into the stored packet, which TagLib writes
     /// in the same save as the native chunks. The toolkit never opens the file for update.
+    /// `xmpEdit.baseline` is what ``XMP/parseStored(url:)`` read.
     /// Reconciled: the native save runs first, then the toolkit applies the edit.
     public mutating func save(dirtyFlags: Set<MetadataDirtyFlag>, xmpEdit: XMPEdit?) throws {
         guard let xmpEdit else {
@@ -29,9 +30,11 @@ extension MetaAudioFileDescription {
             }
 
             if let edited = xmpEdit.edited {
-                let merged = try XMP.merging(
-                    changesFrom: xmpEdit.baseline, to: edited, onto: StoredXMPPacketWrite.storedPacket(in: url)
-                )
+                // Without a stored packet the baseline is the one the toolkit built from the native
+                // metadata, which is what the edit was made on.
+                let stored = StoredXMPPacketWrite.storedPacket(in: url)
+                let current = stored?.isEmpty == false ? stored : xmpEdit.baseline
+                let merged = try XMP.merging(changesFrom: xmpEdit.baseline, to: edited, onto: current)
                 packet = merged.map { .replace($0) } ?? .remove
             }
 

@@ -2,6 +2,7 @@
 
 import Foundation
 import SPFKBase
+import SPFKMetadata
 import SPFKMetadataBase
 import SPFKMetadataXMPC
 import UniformTypeIdentifiers
@@ -75,6 +76,18 @@ public enum XMP {
         } catch {
             throw XMPReadError.readFailed("\(url.path) - \(error.localizedDescription)")
         }
+    }
+
+    /// The packet the file holds. On a native-owned format (WAV, MP3) that is the stored packet
+    /// as written, with no native metadata imported over it; without one, and on every other
+    /// format, it is ``parse(url:)``, which builds a packet from the native metadata.
+    public static func parseStored(url: URL) throws -> String {
+        if XMPContainerPolicy(url: url) == .nativeOwned,
+           let stored = StoredXMPPacketWrite.storedPacket(in: url), stored.isNotEmpty {
+            return stored
+        }
+
+        return try parse(url: url)
     }
 
     /// Replaces the file's XMP packet with an XML string.

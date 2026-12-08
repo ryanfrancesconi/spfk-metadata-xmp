@@ -9,7 +9,7 @@ import SPFKTesting
 import Testing
 
 /// On WAV and MP3 an XMP edit to a property the native metadata mirrors is written to that native
-/// field, since a read takes the native value over the packet's.
+/// field, since the toolkit's read takes the native value over the packet's.
 @Suite
 class MirroredFieldRedirectTests: BinTestCase {
     private static func packet(_ body: String) -> String {
@@ -23,7 +23,7 @@ class MirroredFieldRedirectTests: BinTestCase {
 
     /// The packet the XMP pane would show, with `body`'s properties set over it.
     private func edit(_ url: URL, setting body: String) throws -> XMPEdit {
-        let baseline = try packetIfPresent(at: url)
+        let baseline = try storedPacketIfPresent(at: url)
         let edited = try #require(try XMP.merging(changesFrom: nil, to: Self.packet(body), onto: baseline))
         return XMPEdit(baseline: baseline, edited: edited)
     }

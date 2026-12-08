@@ -18,6 +18,15 @@ func packetIfPresent(at url: URL) throws -> String? {
     }
 }
 
+/// ``packetIfPresent(at:)`` through `XMP.parseStored`, the read the XMP pane shows.
+func storedPacketIfPresent(at url: URL) throws -> String? {
+    do {
+        return try XMP.parseStored(url: url)
+    } catch XMPReadError.noPacket {
+        return nil
+    }
+}
+
 func sample(named name: String) throws -> String {
     let url = resources.resource(named: name)
     return try String(contentsOf: url, encoding: .utf8)
