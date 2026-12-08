@@ -15,6 +15,8 @@ using Adobe's XMP Toolkit, vendored as prebuilt `XMPCore` and `XMPFiles` binarie
 - `XMPContainerPolicy` decides per container whether TagLib or the toolkit writes a shared field
 - `VideoXMP` uses the same field set as
   [spfk-metadata-image](https://github.com/ryanfrancesconi/spfk-metadata-image)
+- `TagContainerCheck` compares the copies of a value a file keeps in several containers (native
+  tags, RIFF INFO, BEXT, iXML, XMP) and reports which agree, differ or are missing
 - All toolkit calls in the process are serialized behind one lock
 
 ## Concurrency
