@@ -9,10 +9,14 @@ import SPFKUtils
 public enum TagContainerCheck {
     /// `url`'s report over `containers`, from one read of its tag chunks; the audio is not read.
     public static func audio(url: URL, containers: Set<TagContainer>) throws -> TagContainerReport {
+        try readAudio(url: url).report(containers: containers)
+    }
+
+    /// `url`'s tag chunks, for comparing under any container choice.
+    public static func readAudio(url: URL) throws -> TagContainerRead {
         let stored = try StoredAudioMetadata(url: url)
         let table = TagConceptTable.audio(for: stored.fileType)
-        let values = TagContainerValues(stored, table: table)
-        return TagContainerReport(url: url, values: values, table: table, containers: containers)
+        return TagContainerRead(url: url, values: TagContainerValues(stored, table: table), table: table)
     }
 
     /// Each file's report in input order, or the error that kept it from being read.
@@ -21,6 +25,16 @@ public enum TagContainerCheck {
         containers: Set<TagContainer>,
         progress: (@Sendable (UnitInterval) async -> Void)? = nil
     ) async throws -> [Result<TagContainerReport, any Error>] {
+        try await readAudio(urls: urls, progress: progress).map { result in
+            result.map { $0.report(containers: containers) }
+        }
+    }
+
+    /// Each file's read in input order, or the error that kept it from being read.
+    public static func readAudio(
+        urls: [URL],
+        progress: (@Sendable (UnitInterval) async -> Void)? = nil
+    ) async throws -> [Result<TagContainerRead, any Error>] {
         try await processBatch(
             count: urls.count,
             kind: .fileIO,
@@ -29,7 +43,7 @@ public enum TagContainerCheck {
                 try Task.checkCancellation()
 
                 do {
-                    return .success(try audio(url: urls[index], containers: containers))
+                    return .success(try readAudio(url: urls[index]))
                 } catch {
                     Log.error(urls[index].lastPathComponent, error)
                     return .failure(error)

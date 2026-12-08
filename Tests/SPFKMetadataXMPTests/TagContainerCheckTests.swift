@@ -241,6 +241,23 @@ class TagContainerCheckTests: BinTestCase {
         #expect(try check(url, [.bext]).concepts.isEmpty)
     }
 
+    @Test func oneReadComparesUnderEachChoiceAsAFreshCheckDoes() async throws {
+        let url = try await wave(Fixture(
+            tags: [.comment: "Low punch", .keywords: "punch"],
+            user: ["KEYWORDS": "kick"],
+            bext: [.description: "Low"]
+        ))
+
+        let read = try TagContainerCheck.readAudio(url: url)
+
+        for containers: Set<TagContainer> in [[.id3, .riffInfo, .bext], [.id3, .iXMLUser], Set(TagContainer.allCases)] {
+            let reread = read.report(containers: containers)
+            let fresh = try check(url, containers)
+            #expect(reread.concepts == fresh.concepts)
+            #expect(reread.containers == fresh.containers)
+        }
+    }
+
     @Test func aWaveWithoutAStoredPacketHasNoXMPContainer() async throws {
         let url = try await wave(Fixture(tags: [.title: "Rain"], user: ["FXNAME": "Rain FX"]))
 
