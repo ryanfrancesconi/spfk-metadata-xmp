@@ -116,4 +116,33 @@ static NSString *nsString(const std::string &value) {
     return nsString(result);
 }
 
++ (nullable NSString *)mergeJPEGStandard:(NSString *)standard
+                               extension:(NSString *)extension
+                                   error:(NSError * _Nullable * _Nullable)error {
+    std::string merged;
+    std::string errorMessage;
+
+    if (!XMPUtil::mergeJPEGExtension(standard.UTF8String, extension.UTF8String, &merged, &errorMessage)) {
+        if (error != nullptr) *error = makeError(errorMessage);
+        return nil;
+    }
+
+    return nsString(merged);
+}
+
++ (nullable NSArray<NSString *> *)packageForJPEG:(NSString *)packet
+                                           error:(NSError * _Nullable * _Nullable)error {
+    std::string standard;
+    std::string extended;
+    std::string digest;
+    std::string errorMessage;
+
+    if (!XMPUtil::packageForJPEG(packet.UTF8String, &standard, &extended, &digest, &errorMessage)) {
+        if (error != nullptr) *error = makeError(errorMessage);
+        return nil;
+    }
+
+    return @[ nsString(standard), nsString(extended), nsString(digest) ];
+}
+
 @end

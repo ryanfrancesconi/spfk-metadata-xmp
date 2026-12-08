@@ -74,6 +74,11 @@ public struct XMPEdit: Sendable, Hashable {
         let changes = try productionFieldChanges()
         guard changes.isNotEmpty else { return }
 
+        if ImageXMP.keptContainerFormat(url: url) != nil {
+            try StillImageXMP.writeProperties(namespace: Self.dynamicMediaNamespace, values: changes, url: url)
+            return
+        }
+
         try ImageXMP.writeScalarProperties(
             namespace: Self.dynamicMediaNamespace,
             prefix: Self.dynamicMediaPrefix,

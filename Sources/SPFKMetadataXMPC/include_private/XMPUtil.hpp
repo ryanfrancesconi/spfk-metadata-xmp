@@ -147,6 +147,25 @@ public:
         std::string* errorMessage
     );
 
+    /// A JPEG's standard packet with its extended packet merged back in, serialized as
+    /// `mergeXMPChanges` does.
+    static bool mergeJPEGExtension(
+        const std::string& standard,
+        const std::string& extension,
+        std::string* merged,
+        std::string* errorMessage
+    );
+
+    /// `packet` split for a JPEG: a standard packet that fits one segment and, when needed, the
+    /// extended packet and its digest, both empty otherwise.
+    static bool packageForJPEG(
+        const std::string& packet,
+        std::string* standard,
+        std::string* extended,
+        std::string* digest,
+        std::string* errorMessage
+    );
+
     /// Replaces the file's packet with the xml string.
     ///
     /// The toolkit also rewrites the native metadata the packet mirrors (BEXT, INFO, iXML, ID3,

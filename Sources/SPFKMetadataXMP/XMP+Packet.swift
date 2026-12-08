@@ -2,6 +2,7 @@
 
 import Foundation
 import SPFKBase
+import SPFKMetadataImage
 import SPFKMetadataXMPC
 
 /// A schema namespace and a top-level property path within it, such as `xmpDM:scene`.
@@ -49,6 +50,26 @@ public extension XMP {
 
         let current = packet?.isEmpty == false ? packet : nil
         return try XMPPacket.applyProperties(properties.map(\.entry), toPacket: current)
+    }
+
+    /// A JPEG's standard packet with its extended packet merged back in, `nil` when it holds no
+    /// properties.
+    static func mergingJPEGExtension(_ extended: String, into standard: String) throws -> String? {
+        XMPLifecycle.initialize()
+
+        let merged = try XMPPacket.mergeJPEGStandard(standard, extension: extended)
+        return merged.isEmpty ? nil : merged
+    }
+
+    /// `packet` split for a JPEG: a standard packet that fits one segment, and the rest with its
+    /// digest when it does not.
+    static func packagedForJPEG(_ packet: String) throws -> (standard: String, extended: ImageXMP.ExtendedPacket?) {
+        XMPLifecycle.initialize()
+
+        let parts = try XMPPacket.package(forJPEG: packet)
+        guard parts.count == 3 else { throw XMPReadError.readFailed("The toolkit did not package the packet for a JPEG") }
+
+        return (parts[0], parts[1].isEmpty ? nil : ImageXMP.ExtendedPacket(packet: parts[1], digest: parts[2]))
     }
 
     /// ``getProperties(_:url:)`` over a packet string.

@@ -34,6 +34,17 @@ NS_ASSUME_NONNULL_BEGIN
                               toPacket:(nullable NSString *)packet
                                  error:(NSError * _Nullable * _Nullable)error;
 
+/// A JPEG's standard packet with its extended packet merged back in. An empty string when the
+/// result holds no properties.
++ (nullable NSString *)mergeJPEGStandard:(nonnull NSString *)standard
+                               extension:(nonnull NSString *)extension
+                                   error:(NSError * _Nullable * _Nullable)error;
+
+/// `packet` split for a JPEG: `[standard, extended, digest]`, the last two empty when the packet
+/// fits one segment.
++ (nullable NSArray<NSString *> *)packageForJPEG:(nonnull NSString *)packet
+                                           error:(NSError * _Nullable * _Nullable)error;
+
 @end
 
 NS_ASSUME_NONNULL_END

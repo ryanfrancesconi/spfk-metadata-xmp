@@ -253,3 +253,59 @@ bool XMPUtil::applyPropertyWrites(
 
     return true;
 }
+
+bool XMPUtil::mergeJPEGExtension(
+    const string& standard,
+    const string& extension,
+    string* merged,
+    string* errorMessage
+) {
+    if (merged == nullptr) return false;
+
+    XMPLifecycleCXX::initialize();
+    std::lock_guard<std::mutex> lock(XMPLifecycleCXX::operationMutex);
+
+    SXMPMeta meta;
+    SXMPMeta extended;
+    if (!XMPUtil::parsePacket(standard, &meta, errorMessage)) return false;
+    if (!XMPUtil::parsePacket(extension, &extended, errorMessage)) return false;
+
+    try {
+        SXMPUtils::MergeFromJPEG(&meta, extended);
+
+        merged->clear();
+        if (hasProperties(meta)) {
+            meta.SerializeToBuffer(merged);
+        }
+    } catch (XMP_Error & e) {
+        if (errorMessage != nullptr) *errorMessage = e.GetErrMsg();
+        return false;
+    }
+
+    return true;
+}
+
+bool XMPUtil::packageForJPEG(
+    const string& packet,
+    string* standard,
+    string* extended,
+    string* digest,
+    string* errorMessage
+) {
+    if (standard == nullptr || extended == nullptr || digest == nullptr) return false;
+
+    XMPLifecycleCXX::initialize();
+    std::lock_guard<std::mutex> lock(XMPLifecycleCXX::operationMutex);
+
+    SXMPMeta meta;
+    if (!XMPUtil::parsePacket(packet, &meta, errorMessage)) return false;
+
+    try {
+        SXMPUtils::PackageForJPEG(meta, standard, extended, digest);
+    } catch (XMP_Error & e) {
+        if (errorMessage != nullptr) *errorMessage = e.GetErrMsg();
+        return false;
+    }
+
+    return true;
+}
