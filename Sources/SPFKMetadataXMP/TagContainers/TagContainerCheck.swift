@@ -12,9 +12,15 @@ public enum TagContainerCheck {
         try readAudio(url: url).report(containers: containers)
     }
 
-    /// `url`'s tag chunks, for comparing under any container choice.
-    public static func readAudio(url: URL) throws -> TagContainerRead {
-        let stored = try StoredAudioMetadata(url: url)
+    /// `url`'s tag chunks with `pending` laid over them, for comparing under any container choice.
+    public static func readAudio(url: URL, pending: TagContainerPending? = nil) throws -> TagContainerRead {
+        var stored = try StoredAudioMetadata(url: url)
+
+        switch pending {
+        case let .audio(description, dirtyFlags)?: stored = stored.overlaying(description, dirtyFlags: dirtyFlags)
+        case nil: break
+        }
+
         let table = TagConceptTable.audio(for: stored.fileType)
         return TagContainerRead(url: url, values: TagContainerValues(stored, table: table), table: table)
     }
@@ -35,17 +41,26 @@ public enum TagContainerCheck {
         urls: [URL],
         progress: (@Sendable (UnitInterval) async -> Void)? = nil
     ) async throws -> [Result<TagContainerRead, any Error>] {
+        try await readAudio(sources: urls.map { TagContainerSource(url: $0) }, progress: progress)
+    }
+
+    /// Each source's read with its unsaved edits, in input order, or the error that kept it from
+    /// being read.
+    public static func readAudio(
+        sources: [TagContainerSource],
+        progress: (@Sendable (UnitInterval) async -> Void)? = nil
+    ) async throws -> [Result<TagContainerRead, any Error>] {
         try await processBatch(
-            count: urls.count,
+            count: sources.count,
             kind: .fileIO,
-            name: { urls[$0].lastPathComponent },
+            name: { sources[$0].url.lastPathComponent },
             work: { index in
                 try Task.checkCancellation()
 
                 do {
-                    return .success(try readAudio(url: urls[index]))
+                    return .success(try readAudio(url: sources[index].url, pending: sources[index].pending))
                 } catch {
-                    Log.error(urls[index].lastPathComponent, error)
+                    Log.error(sources[index].url.lastPathComponent, error)
                     return .failure(error)
                 }
             },
