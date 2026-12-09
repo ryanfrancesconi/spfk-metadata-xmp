@@ -12,9 +12,15 @@ void XMPUtil::applyPropertyWrite(SXMPMeta& meta, const XMPPropertyWrite& propert
     if (!property.structName.empty()) {
         const char* structName = property.structName.c_str();
 
-        // Deleting a struct's last field deletes the struct with it.
         if (property.isRemoval) {
             meta.DeleteStructField(ns, structName, ns, name);
+
+            // A struct read from a packet stays, empty, once its last field is gone.
+            XMP_OptionBits options = 0;
+            if (meta.GetProperty(ns, structName, nullptr, &options) && XMP_PropIsStruct(options)) {
+                SXMPIterator fields(meta, ns, structName, kXMP_IterJustChildren);
+                if (!fields.Next()) meta.DeleteProperty(ns, structName);
+            }
         } else if (!property.values.empty()) {
             meta.SetStructField(ns, structName, ns, name, property.values[0].c_str());
         }

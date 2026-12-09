@@ -140,4 +140,13 @@ class PropertyRemovalTests: BinTestCase {
         #expect(!result.contains("OldTitle"))
         #expect(result.contains("NewCity"))
     }
+
+    /// The toolkit keeps a struct read from a packet, empty, once its last field is deleted.
+    @Test func removingAStructsLastFieldRemovesTheStruct() throws {
+        let core = "http://iptc.org/std/Iptc4xmpCore/1.0/xmlns/"
+        let packet = try XMP.applying([.structField(namespace: core, structName: "CreatorContactInfo", name: "CiEmailWork", value: "a@b.c")], toPacket: nil)
+        let cleared = try XMP.applying([.structField(namespace: core, structName: "CreatorContactInfo", name: "CiEmailWork", value: nil)], toPacket: packet)
+
+        #expect(!cleared.contains("CreatorContactInfo"))
+    }
 }
