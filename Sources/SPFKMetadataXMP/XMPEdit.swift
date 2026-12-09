@@ -33,6 +33,9 @@ public struct XMPEdit: Sendable, Hashable {
         .cameraAngle, .cameraModel, .logComment, .scene, .shotDate, .shotLocation,
     ]
 
+    /// The Production fields holding an ``XMPDate``.
+    public static let productionDateElements: Set<XMPElement> = [.shotDate]
+
     private static let dynamicMediaNamespace = "http://ns.adobe.com/xmp/1.0/DynamicMedia/"
     private static let dynamicMediaPrefix = "xmpDM"
 

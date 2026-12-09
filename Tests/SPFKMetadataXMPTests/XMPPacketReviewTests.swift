@@ -118,6 +118,28 @@ struct XMPPacketReviewTests {
         #expect(try XMPPacketReview(current: withContact, edited: city, ownership: ownership).refused.first?.reason == "read-only")
     }
 
+    /// Shot Date takes an XMP date, on every capability.
+    @Test(arguments: [false, true])
+    func aShotDateMustBeAnXMPDate(productionFieldsOnly: Bool) throws {
+        let refused = try XMPPacketReview(
+            current: try current,
+            edited: try edited([.simple(namespace: Self.dm, name: "shotDate", value: "March 3")]),
+            ownership: ownership,
+            productionFieldsOnly: productionFieldsOnly
+        )
+        #expect(refused.refused.map(\.property) == ["xmpDM:shotDate"])
+        #expect(refused.refused.first?.reason.contains("YYYY-MM-DD") == true, "\(refused.refused)")
+
+        let accepted = try XMPPacketReview(
+            current: try current,
+            edited: try edited([.simple(namespace: Self.dm, name: "shotDate", value: "2026-07-13T20:16:10-07:00")]),
+            ownership: ownership,
+            productionFieldsOnly: productionFieldsOnly
+        )
+        #expect(accepted.isAccepted, "\(accepted.refused)")
+        #expect(accepted.changed == ["xmpDM:shotDate"])
+    }
+
     @Test func aFileWithoutAPacketTakesANewOne() throws {
         let edited = try packet([.simple(namespace: Self.dm, name: "scene", value: "7")])
         let review = try XMPPacketReview(current: "", edited: edited, ownership: ownership)

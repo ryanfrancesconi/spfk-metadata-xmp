@@ -39,6 +39,29 @@ struct XMPOwnershipTests {
         #expect(table.owners(of: XMPPropertyKey(namespace: Self.dm, path: "xmpDM:cameraAngle")) == [.xmp])
     }
 
+    @Test func datesAreTypedAsDates() throws {
+        let table = XMPOwnership(claims: claims)
+        #expect(table.properties.first { $0.path == "xmpDM:shotDate" }?.valueType == .date)
+        #expect(table.properties.first { $0.path == "xmp:CreateDate" }?.valueType == .date)
+        #expect(table.properties.first { $0.path == "xmpDM:scene" }?.valueType == .simple)
+    }
+
+    @Test(arguments: [
+        "2026", "2026-07", "2026-07-13", "2026-07-13T20:16", "2026-07-13T20:16:10",
+        "2026-07-13T20:16:10-07:00", "2026-07-13T20:16:10.25Z", "2026-07-13T20:16+05:30",
+    ])
+    func anXMPDateIsAccepted(_ text: String) {
+        #expect(XMPDate.isValid(text))
+    }
+
+    @Test(arguments: [
+        "", "March 3", "26-07-13", "2026-13-01", "2026-02-30", "2026-07-13 20:16:10", "2026-07-13T24:00",
+        "2026-07-13T20", "2026-07-13T20:16:10-0700", "2026-07-13T20:16:10+25:00", "2026-07-13T",
+    ])
+    func anythingElseIsRefused(_ text: String) {
+        #expect(!XMPDate.isValid(text))
+    }
+
     /// One top-level struct, several owners: a diff reaching it must answer for each.
     @Test func aStructListsAnOwnerPerField() throws {
         let table = XMPOwnership(claims: claims)

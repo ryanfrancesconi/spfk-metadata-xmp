@@ -38,14 +38,14 @@ extension XMPOwnership {
     ]
 
     /// Dates, tools and formats the file or its writer set.
-    private static let readOnlyProvenance: [(namespace: XMPModeledNamespace, name: String)] = [
-        (xmpBasic, "CreateDate"),
-        (xmpBasic, "ModifyDate"),
-        (xmpBasic, "MetadataDate"),
-        (xmpBasic, "CreatorTool"),
-        (photoshop, "DateCreated"),
-        (photoshop, "DateTimeOriginal"),
-        (dublinCore, "format"),
+    private static let readOnlyProvenance: [(namespace: XMPModeledNamespace, name: String, type: XMPValueType)] = [
+        (xmpBasic, "CreateDate", .date),
+        (xmpBasic, "ModifyDate", .date),
+        (xmpBasic, "MetadataDate", .date),
+        (xmpBasic, "CreatorTool", .simple),
+        (photoshop, "DateCreated", .date),
+        (photoshop, "DateTimeOriginal", .date),
+        (dublinCore, "format", .simple),
     ]
 
     static func namespaces(claims: XMPFieldClaims) -> [XMPModeledNamespace] {
@@ -79,7 +79,10 @@ extension XMPOwnership {
         let production = XMPEdit.productionElements.map { element in
             XMPModeledProperty(
                 key: XMPPropertyKey(namespace: dynamicMedia.uri, path: element.rawValue),
-                structField: nil, valueType: .simple, owner: .xmp, fieldHint: claims.productionHints[element]
+                structField: nil,
+                valueType: XMPEdit.productionDateElements.contains(element) ? .date : .simple,
+                owner: .xmp,
+                fieldHint: claims.productionHints[element]
             )
         }
 
@@ -93,7 +96,7 @@ extension XMPOwnership {
         let provenance = readOnlyProvenance.map {
             XMPModeledProperty(
                 key: XMPPropertyKey(namespace: $0.namespace.uri, path: "\($0.namespace.prefix):\($0.name)"),
-                structField: nil, valueType: .simple, owner: .readOnly, fieldHint: nil
+                structField: nil, valueType: $0.type, owner: .readOnly, fieldHint: nil
             )
         }
 

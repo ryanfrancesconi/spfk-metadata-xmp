@@ -32,6 +32,9 @@ public enum XMPPropertyOwner: Sendable, Hashable {
 /// The RDF form of a property's value.
 public enum XMPValueType: String, Sendable, Hashable {
     case simple
+
+    /// A simple value in ``XMPDate``'s form.
+    case date
     case bag
     case seq
     case langAlt

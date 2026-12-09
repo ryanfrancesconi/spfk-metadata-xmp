@@ -69,6 +69,10 @@ public struct XMPPacketReview: Sendable {
                 }
             }
 
+            if keyRefusals.isEmpty, !isRemoval, let reason = try Self.valueFormRefusal(key, ownership: ownership, edited: edited) {
+                keyRefusals.append(Refusal(property: key.path, reason: reason))
+            }
+
             if keyRefusals.isEmpty { changed.append(key.path) } else { refused += keyRefusals }
         }
 
@@ -101,6 +105,17 @@ public struct XMPPacketReview: Sendable {
 
         // A change only to a part nothing models still rewrites a struct the product writes.
         return changedFields.isEmpty ? [(key.path, .readOnly)] : changedFields
+    }
+
+    /// Why the edited value of a date property is not one, or nil when it is or the property is no date.
+    private static func valueFormRefusal(_ key: XMPPropertyKey, ownership: XMPOwnership, edited: String) throws -> String? {
+        guard ownership.properties.contains(where: { $0.key == key && $0.structField == nil && $0.valueType == .date }) else { return nil }
+
+        let name = key.path.split(separator: ":", maxSplits: 1).last.map(String.init) ?? key.path
+        let values = try XMP.getProperties([XMPPropertyRead(namespace: key.namespace, name: name)], inPacket: edited).first ?? []
+
+        guard let value = values.first, !XMPDate.isValid(value) else { return nil }
+        return "takes \(XMPDate.form)"
     }
 
     static let productionFieldsOnlyReason = "this file saves only the six Production fields (xmpDM: cameraAngle, cameraModel, logComment, scene, shotDate, shotLocation)"
