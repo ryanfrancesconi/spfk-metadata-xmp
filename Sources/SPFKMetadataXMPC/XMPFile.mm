@@ -22,6 +22,7 @@ std::vector<XMPPropertyWrite> XMPPropertyWriteBridge::fromEntries(NSArray<XMPPro
         }
         write.isArray = entry.isArray;
         write.isOrdered = entry.isOrdered;
+        write.keepsExistingForm = entry.keepsExistingForm;
         write.isLocalized = entry.isLocalized;
         write.isRemoval = entry.isRemoval;
         if (entry.structName != nil) write.structName = entry.structName.UTF8String;
@@ -46,6 +47,14 @@ std::vector<XMPPropertyWrite> XMPPropertyWriteBridge::fromEntries(NSArray<XMPPro
     _isOrdered = isOrdered;
     _isLocalized = false;
     _isRemoval = false;
+    return self;
+}
+
+- (nonnull instancetype)initWithNamespace:(nonnull NSString *)ns
+                                  propName:(nonnull NSString *)propName
+                   valuesKeepingArrayForm:(nonnull NSArray<NSString *> *)values {
+    self = [self initWithNamespace:ns propName:propName values:values isArray:true isOrdered:false];
+    _keepsExistingForm = true;
     return self;
 }
 

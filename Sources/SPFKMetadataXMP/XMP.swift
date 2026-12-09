@@ -282,6 +282,9 @@ public struct XMPPropertyWrite: Sendable {
     /// Writes an array as an `rdf:Seq` rather than an `rdf:Bag`.
     public let isOrdered: Bool
 
+    /// Writes an array in the form the property already has, in place of ``isOrdered``.
+    public let keepsExistingForm: Bool
+
     /// Writes the single value as the `x-default` entry of an `rdf:Alt` language alternative.
     public let isLocalized: Bool
 
@@ -293,13 +296,15 @@ public struct XMPPropertyWrite: Sendable {
 
     init(
         namespace: String, name: String, values: [String], isArray: Bool,
-        isOrdered: Bool = false, isLocalized: Bool = false, isRemoval: Bool = false, structName: String? = nil
+        isOrdered: Bool = false, keepsExistingForm: Bool = false, isLocalized: Bool = false, isRemoval: Bool = false,
+        structName: String? = nil
     ) {
         self.namespace = namespace
         self.name = name
         self.values = values
         self.isArray = isArray
         self.isOrdered = isOrdered
+        self.keepsExistingForm = keepsExistingForm
         self.isLocalized = isLocalized
         self.isRemoval = isRemoval
         self.structName = structName
@@ -322,6 +327,13 @@ public struct XMPPropertyWrite: Sendable {
     /// No values writes an empty array, which is present, unlike a ``removal(namespace:name:)``.
     public static func array(namespace: String, name: String, values: [String], isOrdered: Bool = false) -> XMPPropertyWrite {
         XMPPropertyWrite(namespace: namespace, name: name, values: values, isArray: true, isOrdered: isOrdered)
+    }
+
+    /// A whole-array-replace write keeping the form the property has: an `rdf:Seq` stays one, an
+    /// absent property becomes an `rdf:Bag`. The write throws when the property exists in another
+    /// form, an `rdf:Alt` included.
+    public static func arrayKeepingForm(namespace: String, name: String, values: [String]) -> XMPPropertyWrite {
+        XMPPropertyWrite(namespace: namespace, name: name, values: values, isArray: true, keepsExistingForm: true)
     }
 
     /// Removes a property entirely.
@@ -355,6 +367,8 @@ extension XMPPropertyWrite {
             )
         } else if isRemoval {
             XMPPropertyWriteEntry(removalOfNamespace: namespace, propName: name)
+        } else if keepsExistingForm {
+            XMPPropertyWriteEntry(namespace: namespace, propName: name, valuesKeepingArrayForm: values)
         } else if isLocalized, let value = values.first {
             XMPPropertyWriteEntry(namespace: namespace, propName: name, localizedValue: value)
         } else {

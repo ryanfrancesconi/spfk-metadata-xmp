@@ -22,6 +22,10 @@ struct XMPPropertyWrite {
     /// Writes an array as an `rdf:Seq` rather than an `rdf:Bag`.
     bool isOrdered = false;
 
+    /// Writes an array in the form the property already has, `rdf:Bag` when absent, in place of
+    /// `isOrdered`. Throws when the property exists in another form, `rdf:Alt` included.
+    bool keepsExistingForm = false;
+
     /// Writes the single value as the `x-default` entry of an `rdf:Alt` language alternative.
     bool isLocalized = false;
 
@@ -270,6 +274,9 @@ public:
 private:
     /// Applies one write to `meta`; see `XMPPropertyWrite`.
     static void applyPropertyWrite(SXMPMeta& meta, const XMPPropertyWrite& property);
+
+    /// The array form `property` keeps; see `XMPPropertyWrite::keepsExistingForm`.
+    static XMP_OptionBits existingArrayForm(const SXMPMeta& meta, const XMPPropertyWrite& property);
 
     /// Reads each request from `meta`, index-aligned; see `getXMPProperties`.
     static void readProperties(

@@ -15,6 +15,10 @@ NS_ASSUME_NONNULL_BEGIN
 @property (nonatomic, strong, readonly) NSArray<NSString *> *values;
 @property (nonatomic, readonly) bool isArray;
 @property (nonatomic, readonly) bool isOrdered;
+
+/// Writes the array in the form the property already has, an `rdf:Bag` when absent, in place of
+/// `isOrdered`. The write fails when the property exists in another form, `rdf:Alt` included.
+@property (nonatomic, readonly) bool keepsExistingForm;
 @property (nonatomic, readonly) bool isLocalized;
 
 @property (nonatomic, readonly) bool isRemoval;
@@ -30,6 +34,12 @@ NS_ASSUME_NONNULL_BEGIN
                                     values:(nonnull NSArray<NSString *> *)values
                                    isArray:(bool)isArray
                                  isOrdered:(bool)isOrdered;
+
+/// Replaces the whole array with `values`, keeping the form the property already has; see
+/// `keepsExistingForm`.
+- (nonnull instancetype)initWithNamespace:(nonnull NSString *)ns
+                                  propName:(nonnull NSString *)propName
+                   valuesKeepingArrayForm:(nonnull NSArray<NSString *> *)values;
 
 /// Writes `value` as the `x-default` entry of an `rdf:Alt` language alternative, keeping the
 /// other languages' entries.
