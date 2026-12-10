@@ -72,9 +72,6 @@ let package = Package(
                 .product(name: "SPFKTesting", package: "spfk-testing"),
             ],
             resources: [.process("Resources")],
-            swiftSettings: [
-                .unsafeFlags(["-strict-concurrency=complete"]),
-            ],
         ),
     ],
     cxxLanguageStandard: .cxx20
