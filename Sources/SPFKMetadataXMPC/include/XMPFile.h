@@ -102,25 +102,25 @@ typedef NS_ENUM(NSInteger, XMPFileErrorCode) {
 
 /// Replaces the file's XMP packet with `xmlString`. On WAV, AIFF, MP3 and TIFF the toolkit also
 /// rewrites the native metadata the packet mirrors.
-+ (bool)write:(nonnull NSString *)xmlString
++ (BOOL)write:(nonnull NSString *)xmlString
        toPath:(nonnull NSString *)toPath
         error:(NSError * _Nullable * _Nullable)error;
 
 /// Applies the top-level properties that differ between `baseline` and `edited` to the file's
 /// current packet, leaving the rest as the file has them. `baseline` nil means the file had none.
-+ (bool)applyChangesFromBaseline:(nullable NSString *)baseline
++ (BOOL)applyChangesFromBaseline:(nullable NSString *)baseline
                           edited:(nonnull NSString *)edited
                           toPath:(nonnull NSString *)toPath
                            error:(NSError * _Nullable * _Nullable)error;
 
 /// Removes the file's XMP-only properties, keeping those the MPEG-4 handler mirrors from native
 /// metadata. Refused, leaving the file untouched, for any format but the MPEG-4 family.
-+ (bool)removeFromPath:(nonnull NSString *)path
++ (BOOL)removeFromPath:(nonnull NSString *)path
                  error:(NSError * _Nullable * _Nullable)error;
 
 /// Set a single simple-value XMP property, preserving all other existing content
 /// (load-then-mutate-then-put, unlike write:toPath: which overwrites the whole packet).
-+ (bool)setProperty:(nonnull NSString *)ns
++ (BOOL)setProperty:(nonnull NSString *)ns
             propName:(nonnull NSString *)propName
                value:(nonnull NSString *)value
               toPath:(nonnull NSString *)toPath
@@ -129,7 +129,7 @@ typedef NS_ENUM(NSInteger, XMPFileErrorCode) {
 /// Replace a whole array-value XMP property (e.g. dc:subject) with `values`, preserving
 /// all other existing content. `isOrdered` selects rdf:Seq (true) vs rdf:Bag (false, the
 /// default for most XMP arrays including dc:subject).
-+ (bool)setArrayProperty:(nonnull NSString *)ns
++ (BOOL)setArrayProperty:(nonnull NSString *)ns
                  propName:(nonnull NSString *)propName
                    values:(nonnull NSArray<NSString *> *)values
                 isOrdered:(bool)isOrdered
@@ -139,7 +139,7 @@ typedef NS_ENUM(NSInteger, XMPFileErrorCode) {
 /// Write multiple properties (simple, array, and/or removals) in a single open/read/[mutations]/
 /// write/close cycle - fewer open/close cycles than repeated setProperty/setArrayProperty
 /// calls, and avoids the interleaved-thread stale-state window between separate calls.
-+ (bool)setProperties:(nonnull NSArray<XMPPropertyWriteEntry *> *)properties
++ (BOOL)setProperties:(nonnull NSArray<XMPPropertyWriteEntry *> *)properties
                 toPath:(nonnull NSString *)toPath
                  error:(NSError * _Nullable * _Nullable)error;
 
@@ -153,7 +153,7 @@ typedef NS_ENUM(NSInteger, XMPFileErrorCode) {
 /// Writes the first item of the xmpDM:Tracks bag's trackType/trackName fields, creating
 /// the Tracks bag and its first (struct-typed) item if none exists yet. Pass an empty
 /// string to leave a field unchanged.
-+ (bool)setTrackType:(nonnull NSString *)trackType
++ (BOOL)setTrackType:(nonnull NSString *)trackType
             trackName:(nonnull NSString *)trackName
                toPath:(nonnull NSString *)toPath
                 error:(NSError * _Nullable * _Nullable)error;

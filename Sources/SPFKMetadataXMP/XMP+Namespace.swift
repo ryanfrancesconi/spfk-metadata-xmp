@@ -11,7 +11,7 @@ extension XMP {
     /// - Returns: the prefix in use for `uri`, which is the one first registered for it.
     @discardableResult
     public static func registerNamespace(_ uri: String, suggestedPrefix: String) throws -> String {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
         do {
             return try XMPLifecycle.registerNamespace(uri, suggestedPrefix: suggestedPrefix)

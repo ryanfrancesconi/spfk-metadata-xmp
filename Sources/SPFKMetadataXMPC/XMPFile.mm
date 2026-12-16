@@ -127,17 +127,14 @@ std::vector<XMPPropertyWrite> XMPPropertyWriteBridge::fromEntries(NSArray<XMPPro
 
 @implementation XMPFile : NSObject
 
-/// Builds an `NSError` from a C++ failure message, or `nil` if the message is empty
-/// (defensive - every failure path in `XMPUtil.cpp` populates it, but an empty message
-/// shouldn't produce a blank-description error).
-static NSError * _Nullable makeError(const std::string &message) {
-    if (message.empty()) {
-        return nil;
-    }
-    NSString *description = [NSString stringWithUTF8String:message.c_str()];
+/// Builds an `NSError` from a C++ failure message. Never nil: a `NO` return with no error would
+/// reach Swift's `throws` import as an error carrying no reason. Every failure path in
+/// `XMPUtil.cpp` sets the message, so the fallback is defensive.
+static NSError *makeError(const std::string &message) {
+    NSString *description = [NSString stringWithUTF8String:message.empty() ? "XMP file operation failed" : message.c_str()];
     return [NSError errorWithDomain:@"XMPFile"
                                 code:XMPFileErrorCodeFailed
-                            userInfo:@{NSLocalizedDescriptionKey: description}];
+                            userInfo:@{NSLocalizedDescriptionKey: description ?: @""}];
 }
 
 + (nullable NSString *)xmpStringAtPath:(NSString *)path
@@ -171,7 +168,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return string;
 }
 
-+ (bool)write:(NSString *)xmlString
++ (BOOL)write:(NSString *)xmlString
        toPath:(NSString *)toPath
         error:(NSError * _Nullable * _Nullable)error {
     std::string errorMessage;
@@ -182,7 +179,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return ok;
 }
 
-+ (bool)applyChangesFromBaseline:(nullable NSString *)baseline
++ (BOOL)applyChangesFromBaseline:(nullable NSString *)baseline
                           edited:(NSString *)edited
                           toPath:(NSString *)toPath
                            error:(NSError * _Nullable * _Nullable)error {
@@ -197,7 +194,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return ok;
 }
 
-+ (bool)removeFromPath:(NSString *)path
++ (BOOL)removeFromPath:(NSString *)path
                  error:(NSError * _Nullable * _Nullable)error {
     std::string errorMessage;
     bool ok = XMPUtil::removeXMP(path.UTF8String, &errorMessage);
@@ -207,7 +204,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return ok;
 }
 
-+ (bool)setProperty:(NSString *)ns
++ (BOOL)setProperty:(NSString *)ns
             propName:(NSString *)propName
                value:(NSString *)value
               toPath:(NSString *)toPath
@@ -220,7 +217,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return ok;
 }
 
-+ (bool)setArrayProperty:(NSString *)ns
++ (BOOL)setArrayProperty:(NSString *)ns
                  propName:(NSString *)propName
                    values:(NSArray<NSString *> *)values
                 isOrdered:(bool)isOrdered
@@ -242,7 +239,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return ok;
 }
 
-+ (bool)setProperties:(NSArray<XMPPropertyWriteEntry *> *)properties
++ (BOOL)setProperties:(NSArray<XMPPropertyWriteEntry *> *)properties
                 toPath:(NSString *)toPath
                  error:(NSError * _Nullable * _Nullable)error {
     std::vector<XMPPropertyWrite> cppProperties = XMPPropertyWriteBridge::fromEntries(properties);
@@ -292,7 +289,7 @@ static NSError * _Nullable makeError(const std::string &message) {
     return results;
 }
 
-+ (bool)setTrackType:(NSString *)trackType
++ (BOOL)setTrackType:(NSString *)trackType
             trackName:(NSString *)trackName
                toPath:(NSString *)toPath
                 error:(NSError * _Nullable * _Nullable)error {

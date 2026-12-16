@@ -67,7 +67,7 @@ public enum XMP {
     /// - Throws: ``XMPReadError/noPacket`` for a file that holds no XMP, and
     ///   ``XMPReadError/readFailed(_:)`` for one that could not be read.
     public static func parse(url: URL) throws -> String {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
         do {
             return try XMPFile.xmpString(atPath: url.path)
@@ -98,12 +98,12 @@ public enum XMP {
     ///
     /// The caller is responsible for not writing to the same file from multiple threads.
     public static func write(string: String, to url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.write(string, toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to write XMP string to file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.write(string, toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to write XMP string to file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -116,12 +116,12 @@ public enum XMP {
     ///
     /// - Parameter baseline: the packet the edit started from, `nil` when the file had none.
     public static func applyChanges(from baseline: String?, to edited: String, url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.applyChanges(fromBaseline: baseline, edited: edited, toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to apply XMP changes to file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.applyChanges(fromBaseline: baseline, edited: edited, toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to apply XMP changes to file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -135,12 +135,12 @@ public enum XMP {
             throw MetadataError.unsupportedFormat(UTType(filenameExtension: url.pathExtension), .xmp)
         }
 
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.remove(fromPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to remove XMP from file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.remove(fromPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to remove XMP from file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -159,12 +159,12 @@ public enum XMP {
     ///
     /// The whole load-mutate-put sequence happens within one C++ call, under the toolkit mutex.
     public static func setProperty(namespace: String, name: String, value: String, url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.setProperty(namespace, propName: name, value: value, toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to set XMP property \(namespace):\(name) on file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.setProperty(namespace, propName: name, value: value, toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to set XMP property \(namespace):\(name) on file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -172,12 +172,12 @@ public enum XMP {
     /// preserving all other existing content. `isOrdered` selects `rdf:Seq` (true) vs.
     /// `rdf:Bag` (false, the default - correct for `dc:subject`).
     public static func setArrayProperty(namespace: String, name: String, values: [String], isOrdered: Bool = false, url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.setArrayProperty(namespace, propName: name, values: values, isOrdered: isOrdered, toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to set XMP array property \(namespace):\(name) on file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.setArrayProperty(namespace, propName: name, values: values, isOrdered: isOrdered, toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to set XMP array property \(namespace):\(name) on file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -185,12 +185,12 @@ public enum XMP {
     /// fewer open/close cycles than repeated `setProperty`/`setArrayProperty` calls, and avoids
     /// the interleaved-thread stale-state window between separate calls.
     public static func setProperties(_ properties: [XMPPropertyWrite], url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.setProperties(properties.map(\.entry), toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to set XMP properties on file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.setProperties(properties.map(\.entry), toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to set XMP properties on file: \(url.path) - \(error.localizedDescription)")
         }
     }
 
@@ -205,7 +205,7 @@ public enum XMP {
     /// `x-default` text automatically, so a caller does not need to know which fields the toolkit
     /// has reconciled into one.
     public static func getProperties(_ requests: [XMPPropertyRead], url: URL) throws -> [[String]] {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
         let entries = requests.map {
             if let structName = $0.structName {
@@ -227,12 +227,12 @@ public enum XMP {
     /// Writes the first `xmpDM:Tracks` item's `trackType`/`trackName`, creating the Tracks
     /// bag and its first item if none exists yet. Pass `nil` to leave a field unchanged.
     public static func setTrackInfo(trackType: String?, trackName: String?, url: URL) throws {
-        XMPLifecycle.initialize()
+        XMPLifecycle.ensureInitialized()
 
-        var error: NSError?
-        guard XMPFile.setTrackType(trackType ?? "", trackName: trackName ?? "", toPath: url.path, error: &error) else {
-            let reason = error?.localizedDescription ?? "unknown reason"
-            throw NSError(description: "Failed to set XMP track info on file: \(url.path) - \(reason)")
+        do {
+            try XMPFile.setTrackType(trackType ?? "", trackName: trackName ?? "", toPath: url.path)
+        } catch {
+            throw NSError(description: "Failed to set XMP track info on file: \(url.path) - \(error.localizedDescription)")
         }
     }
 }

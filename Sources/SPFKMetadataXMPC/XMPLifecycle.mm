@@ -19,7 +19,7 @@
     return XMPLifecycleCXX::isInitialized();
 }
 
-+ (bool)initialize {
++ (bool)ensureInitialized {
     return XMPLifecycleCXX::initialize();
 }
 
