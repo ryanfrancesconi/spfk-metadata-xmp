@@ -281,7 +281,8 @@ static NSError *makeError(const std::string &message) {
     for (const auto& values : cppResults) {
         NSMutableArray<NSString *> *converted = [NSMutableArray arrayWithCapacity:values.size()];
         for (const auto& value : values) {
-            [converted addObject:[NSString stringWithUTF8String:value.c_str()]];
+            // Nil for invalid UTF-8, which addObject: would throw on.
+            [converted addObject:[NSString stringWithUTF8String:value.c_str()] ?: @""];
         }
         [results addObject:converted];
     }
