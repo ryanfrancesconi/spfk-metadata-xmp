@@ -11,6 +11,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Packet operations that touch no file: XMPCore alone, no format handler.
 @interface XMPPacket : NSObject
 
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
 /// `XMPFile.getProperties:fromPath:error:` over a packet string.
 + (nullable NSArray<NSArray<NSString *> *> *)getProperties:(nonnull NSArray<XMPPropertyReadEntry *> *)properties
                                                   inPacket:(nonnull NSString *)packet

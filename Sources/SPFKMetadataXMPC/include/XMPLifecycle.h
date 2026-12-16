@@ -10,6 +10,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// terminate should be called on application shutdown once.
 @interface XMPLifecycle : NSObject
 
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
 /// Initializes the toolkit once per process; later calls return at once. Not named `initialize`,
 /// which would override NSObject's `+initialize` and run on the class's first message.
 + (bool)ensureInitialized;

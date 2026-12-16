@@ -10,6 +10,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// Mirrors the C++ `XMPPropertyWrite` struct on the ObjC++ side of the bridge.
 @interface XMPPropertyWriteEntry : NSObject
 
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
 @property (nonatomic, strong, readonly) NSString *ns;
 @property (nonatomic, strong, readonly) NSString *propName;
 @property (nonatomic, strong, readonly) NSArray<NSString *> *values;
@@ -67,6 +70,9 @@ NS_ASSUME_NONNULL_BEGIN
 /// One property to read in a batch `getProperties:fromPath:error:` call.
 @interface XMPPropertyReadEntry : NSObject
 
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
+
 @property (nonatomic, strong, readonly) NSString *ns;
 @property (nonatomic, strong, readonly) NSString *propName;
 @property (nonatomic, readonly) bool isArray;
@@ -94,6 +100,9 @@ typedef NS_ENUM(NSInteger, XMPFileErrorCode) {
 };
 
 @interface XMPFile : NSObject
+
+- (instancetype)init NS_UNAVAILABLE;
++ (instancetype)new NS_UNAVAILABLE;
 
 /// The file's XMP packet as an XML string, or nil with an error whose code is
 /// `XMPFileErrorCodeNoPacket` when it has none and `XMPFileErrorCodeFailed` when it can't be read.
