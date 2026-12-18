@@ -3,6 +3,7 @@
 import CoreGraphics
 import Foundation
 import SPFKBase
+import SPFKBaseTesting
 import SPFKMetadata
 import SPFKMetadataBase
 import SPFKMetadataXMP

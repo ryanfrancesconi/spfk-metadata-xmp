@@ -1,5 +1,6 @@
 import Foundation
 import SPFKBase
+import SPFKBaseTesting
 import SPFKMetadataXMP
 import SPFKTesting
 import Testing

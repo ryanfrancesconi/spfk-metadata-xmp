@@ -4,6 +4,7 @@ import AVFoundation
 import CoreMedia
 import Foundation
 import SPFKBase
+import SPFKBaseTesting
 import SPFKMetadataXMP
 import SPFKTesting
 import SPFKUtils

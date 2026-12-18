@@ -70,6 +70,7 @@ let package = Package(
                 .targetItem(name: "SPFKMetadataXMPC", condition: nil),
                 .product(name: "SPFKBase", package: "spfk-base"),
                 .product(name: "SPFKTesting", package: "spfk-testing"),
+                .product(name: "SPFKBaseTesting", package: "spfk-base"),
             ],
             resources: [.process("Resources")],
         ),

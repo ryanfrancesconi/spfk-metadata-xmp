@@ -1,6 +1,7 @@
 import AEXML
 import Foundation
 import SPFKBase
+import SPFKBaseTesting
 import SPFKMetadataImage
 import SPFKMetadataXMP
 import SPFKTesting
