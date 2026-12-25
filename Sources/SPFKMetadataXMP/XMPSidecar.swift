@@ -2,6 +2,7 @@
 
 import Foundation
 import SPFKBase
+import SPFKFileSystem
 
 /// A media file's XMP sidecar: `<basename>.xmp` beside it, Adobe's convention.
 ///
@@ -11,18 +12,18 @@ import SPFKBase
 public enum XMPSidecar {
     /// Whether `url`'s metadata belongs in a sidecar: camera RAW other than DNG.
     public static func isUsed(for url: URL) -> Bool {
-        url.usesXMPSidecar
+        XMPSidecarFile.isUsed(for: url)
     }
 
     /// The sidecar's URL: an existing sibling named `<basename>.xmp` in any case, else the
     /// lower-case name.
     public static func url(for url: URL) -> URL {
-        url.xmpSidecarURL
+        XMPSidecarFile.url(for: url)
     }
 
     /// The sidecar's packet; `nil` when there is none.
     public static func packet(for url: URL) throws -> String? {
-        let sidecar = url.xmpSidecarURL
+        let sidecar = XMPSidecarFile.url(for: url)
         guard FileManager.default.fileExists(atPath: sidecar.path) else { return nil }
 
         let data = try Data(contentsOf: sidecar)
@@ -36,7 +37,7 @@ public enum XMPSidecar {
     ///
     /// Throws when the folder is not writable, since the sidecar may not exist yet.
     public static func write(_ packet: String, for url: URL) throws {
-        let sidecar = url.xmpSidecarURL
+        let sidecar = XMPSidecarFile.url(for: url)
         let folder = sidecar.deletingLastPathComponent()
 
         guard FileManager.default.isWritableFile(atPath: folder.path) else {

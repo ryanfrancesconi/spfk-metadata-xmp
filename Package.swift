@@ -15,6 +15,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/ryanfrancesconi/spfk-base", from: "1.2.2"),
+        .package(url: "https://github.com/ryanfrancesconi/spfk-filesystem", from: "1.16.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-metadata", from: "3.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-metadata-image", from: "2.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-time", from: "1.1.3"),
@@ -27,6 +28,7 @@ let package = Package(
             dependencies: [
                 .targetItem(name: "SPFKMetadataXMPC", condition: nil),
                 .product(name: "SPFKBase", package: "spfk-base"),
+                .product(name: "SPFKFileSystem", package: "spfk-filesystem"),
                 .product(name: "SPFKMetadata", package: "spfk-metadata"),
                 .product(name: "SPFKMetadataImage", package: "spfk-metadata-image"),
                 .product(name: "SPFKTime", package: "spfk-time"),

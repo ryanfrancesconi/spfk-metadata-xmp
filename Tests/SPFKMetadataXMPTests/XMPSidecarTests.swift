@@ -65,7 +65,7 @@ final class XMPSidecarTests: BinTestCase {
     func anAdobeSidecarKeepsItsPropertiesThroughAWrite() throws {
         let source = try #require(RAWSamples.url("GX010321.xmp"))
         let media = bin.appendingPathComponent("GX010321.RAF")
-        try FileManager.default.copyItem(at: source, to: media.xmpSidecarURL)
+        try FileManager.default.copyItem(at: source, to: XMPSidecar.url(for: media))
 
         let original = try #require(try XMPSidecar.packet(for: media))
         let rawFileName = XMPPropertyRead(namespace: Self.crs, name: "RawFileName")
