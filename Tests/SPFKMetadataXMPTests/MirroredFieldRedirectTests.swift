@@ -9,14 +9,14 @@ import SPFKMetadataXMP
 import SPFKTesting
 import Testing
 
-/// On WAV and MP3 an XMP edit to a property the native metadata mirrors is written to that native
+/// On WAV, MP3 and CAF an XMP edit to a property the native metadata mirrors is written to that native
 /// field, since the toolkit's read takes the native value over the packet's.
 @Suite
 class MirroredFieldRedirectTests: BinTestCase {
     private static func packet(_ body: String) -> String {
         """
         <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
-        <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/">
+        <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/" xmlns:bext="http://ns.adobe.com/bwf/bext/1.0/">
         \(body)
         </rdf:Description></rdf:RDF></x:xmpmeta>
         """
@@ -76,6 +76,19 @@ class MirroredFieldRedirectTests: BinTestCase {
         let saved = try await MetaAudioFileDescription(parsing: url)
         #expect(saved.tagProperties.tags[.title] == "XMP Title")
         #expect(try XMP.getProperties([XMPPropertyRead(namespace: "http://purl.org/dc/elements/1.1/", name: "title")], url: url)[0] == ["XMP Title"])
+    }
+
+    @Test func aCAFsEditsLandInItsTagsAndBEXT() async throws {
+        let url = try copyToBin(url: TestBundleResources.shared.tabla_caf)
+        let body = "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">XMP Title</rdf:li></rdf:Alt></dc:title>"
+            + "<bext:originator>XMP Originator</bext:originator>"
+
+        var description = try await MetaAudioFileDescription(parsing: url)
+        try description.save(dirtyFlags: [], xmpEdit: XMPEdit(baseline: nil, edited: Self.packet(body)))
+
+        let saved = try await MetaAudioFileDescription(parsing: url)
+        #expect(saved.tagProperties.tags[.title] == "XMP Title")
+        #expect(saved.bextDescription?.originator == "XMP Originator")
     }
 
     @Test func waveKeywordsAreJoinedIntoTheirINFOItem() async throws {

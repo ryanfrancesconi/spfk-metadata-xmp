@@ -43,6 +43,12 @@ class TagContainerCheckTests: BinTestCase {
         return url
     }
 
+    func caf(_ fixture: Fixture) async throws -> URL {
+        let url = try copyToBin(url: TestBundleResources.shared.tabla_caf)
+        try await write(fixture, to: url)
+        return url
+    }
+
     func write(_ fixture: Fixture, to url: URL) async throws {
         var description = try await MetaAudioFileDescription(parsing: url)
         description.tagProperties.data = TagData()

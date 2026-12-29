@@ -66,6 +66,19 @@ extension TagContainerCheckTests {
         #expect(report.concept("title")?.values.first { $0.slot.container == .id3 }?.value == "Rain")
     }
 
+    /// A CAF's BEXT is saved into its iXML, so the pending iXML holds it.
+    @Test func aCAFsPendingBEXTIsReadInItsIXML() async throws {
+        let url = try await caf(Fixture(tags: [.title: "Rain"], bext: [.originator: "Recorder"]))
+        var description = try await MetaAudioFileDescription(parsing: url)
+        description.set(tag: .title, value: "Storm")
+        description.bextDescription?[.originator] = "Editor"
+
+        let values = try read(url, description, [.tags]).values
+        #expect(values.values[TagSlot(.cafInfo, .tag(.title))] == "Storm")
+        #expect(values.values[TagSlot(.iXMLBEXT, .iXML("bext.BWF_ORIGINATOR"))] == "Editor")
+        #expect(!values.containers.contains(.bext))
+    }
+
     @Test func aPendingPacketIsReadOnlyUnderTheXMPFlag() async throws {
         let url = try await wave(Fixture(user: ["FXNAME": "Rain"], packet: Self.packet(Self.alt("dc:title", "Rain"))))
         var description = try await MetaAudioFileDescription(parsing: url)

@@ -9,7 +9,7 @@ import SPFKMetadataXMP
 import SPFKTesting
 import Testing
 
-/// On WAV and MP3 an XMP edit is stored by TagLib beside the native chunks, which it leaves as
+/// On WAV, MP3 and CAF an XMP edit is stored beside the native chunks, which it leaves as
 /// the native save wrote them.
 @Suite
 class NativeOwnedXMPSaveTests: BinTestCase {
@@ -42,6 +42,34 @@ class NativeOwnedXMPSaveTests: BinTestCase {
         try await saveCity(to: url)
 
         #expect(try XMP.getProperties([Self.city], url: url)[0] == ["Lisbon"])
+    }
+
+    /// The toolkit has no CAF handler, so every answer comes from the stored packet.
+    @Test func aCAFsPacketIsStoredReadAndCleared() async throws {
+        let url = try copyToBin(url: TestBundleResources.shared.tabla_caf)
+        #expect(throws: XMPReadError.noPacket) { try XMP.parseStored(url: url) }
+
+        var description = try await MetaAudioFileDescription(parsing: url)
+        let edit = XMPEdit(baseline: nil, edited: Self.addition)
+        try description.save(dirtyFlags: [], xmpEdit: edit)
+
+        let stored = try XMP.parseStored(url: url)
+        #expect(try XMP.getProperties([Self.city], inPacket: stored)[0] == ["Lisbon"])
+
+        try description.save(dirtyFlags: [], xmpEdit: XMPEdit(baseline: stored, edited: nil))
+        #expect(throws: XMPReadError.noPacket) { try XMP.parseStored(url: url) }
+    }
+
+    /// Unreadable is not empty: an edit begun from nothing would replace the packet it could not see.
+    @Test func aCAFThatCannotBeReadIsNotOneWithoutAPacket() throws {
+        let url = bin.appendingPathComponent("not-a-caf.caf")
+        try Data("not a caf at all".utf8).write(to: url)
+
+        #expect {
+            try XMP.parseStored(url: url)
+        } throws: {
+            if case .readFailed = $0 as? XMPReadError { true } else { false }
+        }
     }
 
     @Test func aWaveKeepsItsBEXTVersion2AndLoudness() async throws {
@@ -126,7 +154,7 @@ class NativeOwnedXMPSaveTests: BinTestCase {
     }
 
     @Test func clearingIsAvailableWhereNativeMetadataSurvivesIt() {
-        for pathExtension in ["wav", "mp3", "m4a", "mov"] {
+        for pathExtension in ["wav", "mp3", "caf", "m4a", "mov"] {
             #expect(XMPEdit.canClear(url: URL(fileURLWithPath: "/tmp/a.\(pathExtension)")), "\(pathExtension)")
         }
 

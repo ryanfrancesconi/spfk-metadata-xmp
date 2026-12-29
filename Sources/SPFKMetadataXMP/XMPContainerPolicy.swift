@@ -9,7 +9,8 @@ import Foundation
 /// and deleting chunks to match.
 public enum XMPContainerPolicy: Sendable, Hashable {
     /// The native chunks own every mirrored field. The packet has to be stored without the
-    /// toolkit, whose write re-encodes chunks it does not model (BEXT v2, iXML, ID3 frames).
+    /// toolkit, whose write re-encodes chunks it does not model (BEXT v2, iXML, ID3 frames), or
+    /// which has no handler for the format (CAF).
     case nativeOwned
 
     /// The toolkit writes the packet, reconciling it with the native metadata in the same open.
@@ -19,7 +20,10 @@ public enum XMPContainerPolicy: Sendable, Hashable {
     /// cannot place a new packet.
     case unsupported
 
-    static let nativeOwnedPathExtensions: Set<String> = ["wav", "mp3"]
+    static let nativeOwnedPathExtensions: Set<String> = ["wav", "mp3", "caf"]
+
+    /// Native-owned formats the toolkit can neither read nor write.
+    static let toolkitUnhandledPathExtensions: Set<String> = ["caf"]
 
     static let reconciledPathExtensions: Set<String> = [
         "aif", "aiff", "aifc",

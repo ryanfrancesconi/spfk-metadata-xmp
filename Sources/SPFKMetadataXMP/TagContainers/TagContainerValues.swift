@@ -22,7 +22,7 @@ public struct TagContainerValues: Sendable {
         self.values = values
     }
 
-    /// The values of `table`'s slots in `stored`. A WAV or MP3 without a stored packet holds no
+    /// The values of `table`'s slots in `stored`. A WAV, MP3 or CAF without a stored packet holds no
     /// XMP container.
     public init(_ stored: StoredAudioMetadata, table: TagConceptTable) {
         self.init()
@@ -33,9 +33,9 @@ public struct TagContainerValues: Sendable {
             read(stored.tags, into: native, slots: slots)
         }
 
-        if !stored.info.data.isEmpty {
-            containers.insert(.riffInfo)
-            read(stored.info, into: .riffInfo, slots: slots)
+        if let info = TagContainer.info(for: stored.fileType), !stored.info.data.isEmpty {
+            containers.insert(info)
+            read(stored.info, into: info, slots: slots)
         }
 
         if let bext = stored.bext {

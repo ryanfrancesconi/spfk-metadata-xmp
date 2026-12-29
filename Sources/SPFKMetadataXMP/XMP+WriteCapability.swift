@@ -56,6 +56,7 @@ public extension XMP {
 
         if verifiedWritablePathExtensions.contains(pathExtension) { return .verified }
         if XMPContainerPolicy(url: url) == .unsupported { return .unsupported }
+        if XMPContainerPolicy.toolkitUnhandledPathExtensions.contains(pathExtension) { return .unsupported }
 
         return .unknown
     }

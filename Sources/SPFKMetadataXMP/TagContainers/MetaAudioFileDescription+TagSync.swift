@@ -9,7 +9,8 @@ extension MetaAudioFileDescription {
     /// Writes `changes` into the tags, INFO, BEXT and iXML held in memory, and returns the flags
     /// routing them. XMP slots are left to ``XMP/applying(changes:toPacket:)``.
     ///
-    /// A BEXT or iXML slot is written only where the description holds the chunk. An INFO slot
+    /// A BEXT or iXML slot is written only where the description holds the chunk; a CAF's iXML BEXT
+    /// is its BEXT, and is written there. An INFO slot
     /// whose tag already holds the value is queued in ``RIFFInfoFields/tagsToMirror``.
     @discardableResult
     public mutating func apply(_ changes: [TagSyncChange]) -> Set<MetadataDirtyFlag> {
@@ -25,11 +26,11 @@ extension MetaAudioFileDescription {
         }
 
         // Tags before INFO, so an INFO slot sees the tag as this alignment leaves it.
-        let ordered = changes.filter { $0.slot.container != .riffInfo } + changes.filter { $0.slot.container == .riffInfo }
+        let ordered = changes.filter { !$0.slot.container.isInfo } + changes.filter { $0.slot.container.isInfo }
 
         for change in ordered {
             switch (change.slot.container, change.slot.field) {
-            case let (.riffInfo, .tag(key)):
+            case let (.riffInfo, .tag(key)), let (.cafInfo, .tag(key)):
                 if tag(for: key) == change.after {
                     guard var fields = riffInfoFields else { continue }
                     fields.tagsToMirror = (fields.tagsToMirror ?? []).union([key])
@@ -54,7 +55,12 @@ extension MetaAudioFileDescription {
                 // Empty only from a caller clearing a slot; a fill or resolve always carries text.
                 let value = change.after.isEmpty ? nil : change.after
 
-                if container == .iXMLBEXT {
+                if container == .iXMLBEXT, fileType == .caf {
+                    guard let key = BEXTDescription.Key(iXMLBEXT: identifier) else { continue }
+                    var bext = bextDescription ?? BEXTDescription()
+                    bext[key] = value
+                    bextDescription = bext
+                } else if container == .iXMLBEXT {
                     ixml?.setBEXTSectionValue(value, xmlTag: identifier)
                 } else if let descriptor = IXMLTagDescriptor.descriptor(forIdentifier: identifier) {
                     ixml?.setValue(value, for: descriptor)
@@ -113,6 +119,19 @@ extension IXMLMetadata {
         case "BWF_ORIGINATION_DATE": bextOriginationDate = value
         case "BWF_CODING_HISTORY": bextCodingHistory = value
         default: break
+        }
+    }
+}
+
+extension BEXTDescription.Key {
+    /// The field an iXML BEXT slot's identifier (`"bext.BWF_ORIGINATOR"`) names.
+    fileprivate init?(iXMLBEXT identifier: String) {
+        switch identifier.split(separator: ".").last.flatMap({ IXMLElement(rawValue: String($0)) }) {
+        case .bextDescription: self = .description
+        case .bextOriginator: self = .originator
+        case .bextOriginationDate: self = .originationDate
+        case .bextCodingHistory: self = .codingHistory
+        default: return nil
         }
     }
 }

@@ -48,10 +48,10 @@ extension TagSlot {
 // MARK: - Constructors
 
 extension TagSlot {
-    /// `key` in each native tag container, and in INFO where the key has an INFO field.
+    /// `key` in each native tag container, and in each INFO that has a field for it.
     static func native(_ key: TagKey) -> [TagSlot] {
         var slots = [TagSlot(.id3, .tag(key))]
-        if key.infoFrame != nil { slots.append(TagSlot(.riffInfo, .tag(key))) }
+        slots += [TagContainer.riffInfo, .cafInfo].filter { $0.hasInfoField(for: key) }.map { TagSlot($0, .tag(key)) }
         slots.append(TagSlot(.vorbis, .tag(key)))
         slots.append(TagSlot(.mp4, .tag(key)))
         return slots

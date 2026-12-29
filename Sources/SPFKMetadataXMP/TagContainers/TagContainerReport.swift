@@ -121,7 +121,7 @@ public struct TagContainerReport: Sendable {
 
         let empty = slots.filter { slot in values.values[slot] == nil && held.contains { slot.allows($0.value) } }
         let gaps = policy == .fill ? [] : empty.filter { slot in
-            slot.container == .riffInfo && values.values[TagSlot(.id3, slot.field)] != nil
+            slot.container.isInfo && values.values[TagSlot(.id3, slot.field)] != nil
         }
         let missing = empty.filter { !gaps.contains($0) }
         let infoGaps = policy == .reportOnly ? gaps : []
@@ -129,7 +129,7 @@ public struct TagContainerReport: Sendable {
         var state = TagValueComparison.state(of: held, concept: concept, missing: missing)
         if state == .agree, infoGaps.isNotEmpty { state = .infoGap }
 
-        let saveGroups = Set(slots.map { $0.container == .riffInfo ? TagContainer.id3 : $0.container })
+        let saveGroups = Set(slots.map { $0.container.isInfo ? TagContainer.id3 : $0.container })
         if saveGroups.count < 2 {
             switch state {
             case .agree, .missing, .infoGap: return nil

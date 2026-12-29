@@ -9,7 +9,7 @@ import SPFKUtils
 extension MetaAudioFileDescription {
     /// Writes what `dirtyFlags` names and the XMP edit, by the container's ``XMPContainerPolicy``.
     ///
-    /// Native-owned (WAV, MP3): an edit to a property the native metadata mirrors is applied to
+    /// Native-owned (WAV, MP3, CAF): an edit to a property the native metadata mirrors is applied to
     /// that native field, and the whole edit is merged into the stored packet, which TagLib writes
     /// in the same save as the native chunks. The toolkit never opens the file for update.
     /// `xmpEdit.baseline` is what ``XMP/parseStored(url:)`` read.

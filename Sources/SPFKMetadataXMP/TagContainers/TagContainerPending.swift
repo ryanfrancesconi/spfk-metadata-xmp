@@ -2,6 +2,7 @@
 
 import Foundation
 import SPFKAudioBase
+import SPFKBase
 import SPFKMetadata
 import SPFKMetadataBase
 
@@ -26,28 +27,32 @@ extension StoredAudioMetadata {
     /// The containers as a save of `description` under `dirtyFlags` leaves them.
     ///
     /// Under `.tags`, a tag differing from the file's is written to ID3 and INFO alike, and BEXT
-    /// and iXML are the description's; under `.xmp`, so is the packet. INFO fields queued in
+    /// and iXML are the description's, a CAF's BEXT within its iXML; under `.xmp`, so is the packet. INFO fields queued in
     /// ``RIFFInfoFields/tagsToMirror`` read as filled.
     public func overlaying(_ description: MetaAudioFileDescription, dirtyFlags: Set<MetadataDirtyFlag>) -> StoredAudioMetadata {
         var result = self
-        let isWave = fileType == .wav
+        let infoContainer = TagContainer.info(for: fileType)
 
         if dirtyFlags.contains(.tags) {
             for key in TagKey.allCases {
                 let pending = description.tagProperties.tags[key]
-                let saved = tags.tags[key] ?? (isWave ? info.tags[key] : nil)
+                let saved = tags.tags[key] ?? (infoContainer == nil ? nil : info.tags[key])
                 guard pending != saved else { continue }
 
                 result.tags.tags[key] = pending
-                if isWave, key.infoFrame != nil { result.info.tags[key] = pending }
+                if infoContainer?.hasInfoField(for: key) == true { result.info.tags[key] = pending }
             }
 
-            result.bext = description.bextDescription
-            result.iXML = description.iXMLMetadata
+            if fileType == .caf {
+                result.iXML = mergedIXML(of: description)
+            } else {
+                result.bext = description.bextDescription
+                result.iXML = description.iXMLMetadata
+            }
         }
 
-        if isWave, let mirror = description.riffInfoFields?.tagsToMirror {
-            for key in mirror where key.infoFrame != nil {
+        if let infoContainer, let mirror = description.riffInfoFields?.tagsToMirror {
+            for key in mirror where infoContainer.hasInfoField(for: key) {
                 result.info.tags[key] = description.tagProperties.tags[key]
             }
         }
@@ -57,5 +62,16 @@ extension StoredAudioMetadata {
         }
 
         return result
+    }
+
+    /// The iXML of a CAF whose save merges `description`'s BEXT into it.
+    private func mergedIXML(of description: MetaAudioFileDescription) -> String? {
+        do {
+            let stored = try iXML.map { try IXMLMetadata(xml: $0) }.flatMap(BEXTDescription.init(ixmlMetadata:))
+            return try IXMLMetadata.merging(description.bextDescription, stored: stored, into: description.iXMLMetadata)
+        } catch {
+            Log.error("BEXT not merged into the iXML of \(description.url.lastPathComponent):", error)
+            return description.iXMLMetadata
+        }
     }
 }

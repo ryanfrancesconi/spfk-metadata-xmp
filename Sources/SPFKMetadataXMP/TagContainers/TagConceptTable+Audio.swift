@@ -8,7 +8,7 @@ extension TagConceptTable {
     /// An audio file's concepts. The XMP slots follow ``XMPMirroredField``'s table for the format, so
     /// a value written into one lands in the concept's native slot too, never another concept's.
     public static func audio(for fileType: AudioFileType?) -> TagConceptTable {
-        fileType == .mp3 ? mp3 : wave
+        fileType == .mp3 || fileType == .caf ? mp3 : wave
     }
 
     private static let dc = "http://purl.org/dc/elements/1.1/"
@@ -39,7 +39,7 @@ extension TagConceptTable {
     )
 
     /// The toolkit's MP3 handler maps `dc:title`, `xmpDM:logComment` and `xmpDM:genre` to the
-    /// title, comment and genre frames.
+    /// title, comment and genre frames. A CAF, which it does not handle, is mapped as an MP3 is.
     private static let mp3 = TagConceptTable(concepts: shared(
         title: [.xmp(dc, "dc:title")],
         description: [.xmp(dm, "xmpDM:logComment")],
@@ -60,7 +60,7 @@ extension TagConceptTable {
             TagConcept("library", [.user("LIBRARY"), .aswg("library")]),
             TagConcept("publisher", TagSlot.native(.label) + [.user("PUBLISHER"), .aswg("musicPublisher")]),
             TagConcept("composer", TagSlot.native(.composer) + [.user("COMPOSER"), .aswg("composer"), .xmp(dm, "xmpDM:composer")]),
-            TagConcept("copyright", TagSlot.native(.copyright) + [.xmp(dc, "dc:rights")], renderingContainers: [.id3, .riffInfo]),
+            TagConcept("copyright", TagSlot.native(.copyright) + [.xmp(dc, "dc:rights")], renderingContainers: [.id3, .riffInfo, .cafInfo]),
             TagConcept("genre", TagSlot.native(.genre) + genre),
             TagConcept("timeSignature", TagSlot.native(.timeSignature) + [TagSlot(.xmp, .xmp(TagSlot.timeSignature))]),
             TagConcept("category", TagSlot.native(.ucsCategory) + [.user("CATEGORY"), .aswg("category")]),

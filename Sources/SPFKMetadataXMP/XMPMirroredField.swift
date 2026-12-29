@@ -32,6 +32,7 @@ struct XMPMirroredField: Sendable {
         switch fileType {
         case .wav: wave
         case .mp3: mp3
+        case .caf: caf
         default: []
         }
     }
@@ -90,9 +91,8 @@ struct XMPMirroredField: Sendable {
 
     // MARK: - Tables
 
-    /// The WAVE handler's BEXT, iXML and INFO mappings, except `dc:title`, which sound libraries
-    /// use for FX Name where the handler maps it to `DISP`. Tags reach INFO through `infoFrame`.
-    private static let wave: [XMPMirroredField] = [
+    /// The WAVE handler's BEXT mappings.
+    private static let broadcast: [XMPMirroredField] = [
         .init(bwf, "bext:description", apply: bext(\.sequenceDescription)),
         .init(bwf, "bext:originator", apply: bext(\.originator)),
         .init(bwf, "bext:originatorReference", apply: bext(\.originatorReference)),
@@ -105,7 +105,11 @@ struct XMPMirroredField: Sendable {
             bext.timeReference = value.flatMap(UInt64.init)
             description.bextDescription = bext
         },
+    ]
 
+    /// The WAVE handler's BEXT, iXML and INFO mappings, except `dc:title`, which sound libraries
+    /// use for FX Name where the handler maps it to `DISP`. Tags reach INFO through `infoFrame`.
+    private static let wave: [XMPMirroredField] = broadcast + [
         .init(dm, "xmpDM:scene", apply: iXML(\.scene)),
         .init(dm, "xmpDM:tapeName", apply: iXML(\.tape)),
         .init(dm, "xmpDM:shotNumber", apply: iXML(\.take)),
@@ -124,6 +128,9 @@ struct XMPMirroredField: Sendable {
         .init(xmp, "xmp:CreateDate", apply: tag(.date)),
         .init(xmp, "xmp:CreatorTool", apply: tag(.encoding)),
     ]
+
+    /// The toolkit has no CAF handler to follow. Its tags are an ID3 tag, mapped as an MP3's are.
+    private static let caf = mp3 + broadcast
 
     /// The MP3 handler's ID3v2 frame table.
     private static let mp3: [XMPMirroredField] = [

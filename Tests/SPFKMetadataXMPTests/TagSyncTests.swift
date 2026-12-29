@@ -153,6 +153,26 @@ extension TagContainerCheckTests {
         #expect(plan.changes.map(\.slot) == [TagSlot(.bext, .bext(.description))])
     }
 
+    /// Its BEXT is the iXML section, which needs no chunk of its own.
+    @Test func aCAFIsFilledAcrossItsOwnContainers() async throws {
+        let url = try await caf(Fixture(
+            tags: [.title: "Rain", .comment: "Low punch"], user: ["FXNAME": "Drop"], packet: Self.packet(Self.alt("dc:title", "Rain"))
+        ))
+        #expect(TagSync.creatable(for: .caf) == [.iXMLUser, .iXMLBEXT, .xmp])
+
+        let plan = try plan(url, TagSyncOptions(createMissing: true))
+        #expect(plan.created == [.iXMLBEXT])
+
+        let saved = try await save(plan, to: url)
+        #expect(saved.bextDescription?.sequenceDescription == "Low punch")
+
+        let report = try check(url)
+        #expect(report.containers == [.id3, .cafInfo, .iXMLUser, .iXMLBEXT, .xmp])
+        #expect(report.concept("title")?.state == .agree)
+        #expect(report.concept("title")?.values.map(\.slot.container) == [.id3, .cafInfo, .iXMLUser, .xmp])
+        #expect(report.concept("description")?.state == .agree)
+    }
+
     // MARK: - XMP
 
     /// XMP names eight signatures and `other`, which says nothing about the tag.

@@ -31,7 +31,7 @@ public struct TagSyncOptions: Hashable, Sendable {
 
     /// Native tags, then iXML, then BEXT, then XMP.
     public static let defaultResolutionOrder: [TagContainer] = [
-        .id3, .vorbis, .mp4, .riffInfo, .iXMLUser, .iXMLASWG, .bext, .iXMLBEXT, .xmp,
+        .id3, .vorbis, .mp4, .riffInfo, .cafInfo, .iXMLUser, .iXMLASWG, .bext, .iXMLBEXT, .xmp,
     ]
 }
 
@@ -92,12 +92,12 @@ public struct TagSyncPlan: Sendable {
 /// Turns a check into the writes that align a file's containers. Plans only; nothing is written.
 public enum TagSync {
     /// The containers a file of `fileType` can be given by an alignment: BEXT and iXML where the
-    /// format holds them, a stored XMP packet on WAV and MP3.
+    /// format holds them, a stored XMP packet on WAV, MP3 and CAF. A CAF's BEXT is its iXML's.
     public static func creatable(for fileType: AudioFileType?) -> Set<TagContainer> {
         guard let fileType else { return [] }
 
         var containers = Set<TagContainer>()
-        if fileType.supportsBEXT { containers.insert(.bext) }
+        if fileType.supportsBEXT, fileType != .caf { containers.insert(.bext) }
         if fileType.supportsIXML { containers.formUnion([.iXMLUser, .iXMLBEXT]) }
         if StoredXMPPacketWrite.fileTypes.contains(fileType) { containers.insert(.xmp) }
         return containers
@@ -120,8 +120,9 @@ public enum TagSync {
             let fileType = AudioFileType(pathExtension: read.url.pathExtension)
             created = creatable(for: fileType).intersection(containers).subtracting(values.containers)
 
-            // The iXML BEXT section is built from the BEXT chunk, so it comes only with one.
-            if !values.containers.contains(.bext), !created.contains(.bext) { created.remove(.iXMLBEXT) }
+            // The iXML BEXT section is built from the BEXT chunk, so it comes only with one, except in
+            // a CAF, where it is the BEXT.
+            if fileType != .caf, !values.containers.contains(.bext), !created.contains(.bext) { created.remove(.iXMLBEXT) }
 
             values.containers.formUnion(created)
         }

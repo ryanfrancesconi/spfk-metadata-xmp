@@ -35,6 +35,12 @@ struct WriteCapabilityTests {
         #expect(XMP.writeSupport(for: URL(fileURLWithPath: "/tmp/a.mka")) == .unsupported)
     }
 
+    /// No handler either, though its packet is stored without the toolkit.
+    @Test func cafIsUnsupported() {
+        #expect(XMP.writeSupport(for: URL(fileURLWithPath: "/tmp/a.caf")) == .unsupported)
+        #expect(XMPContainerPolicy(url: URL(fileURLWithPath: "/tmp/a.CAF")) == .nativeOwned)
+    }
+
     @Test func aviAndWindowsMediaAreVerifiedWritable() {
         #expect(XMP.writeSupport(for: URL(fileURLWithPath: "/tmp/a.avi")) == .verified)
         #expect(XMP.writeSupport(for: URL(fileURLWithPath: "/tmp/a.wmv")) == .verified)
