@@ -119,7 +119,7 @@ public struct TagContainerReport: Sendable {
         let held = slots.compactMap { slot in values.values[slot].map { TagSlotValue(slot: slot, value: $0) } }
         guard held.isNotEmpty else { return nil }
 
-        let empty = slots.filter { values.values[$0] == nil }
+        let empty = slots.filter { slot in values.values[slot] == nil && held.contains { slot.allows($0.value) } }
         let gaps = policy == .fill ? [] : empty.filter { slot in
             slot.container == .riffInfo && values.values[TagSlot(.id3, slot.field)] != nil
         }

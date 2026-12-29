@@ -27,6 +27,24 @@ public struct TagSlot: Hashable, Sendable {
     }
 }
 
+// MARK: - Closed choices
+
+extension TagSlot {
+    /// Properties whose XMP schema allows only these values, beside `other`.
+    private static let closedChoices: [XMPPropertyKey: Set<String>] = [
+        timeSignature: ["2/4", "3/4", "4/4", "5/4", "7/4", "6/8", "9/8", "12/8"],
+    ]
+
+    static let timeSignature = XMPPropertyKey(namespace: "http://ns.adobe.com/xmp/1.0/DynamicMedia/", path: "xmpDM:timeSignature")
+
+    /// Whether the slot's container allows `value` in it. One that does not is neither filled with
+    /// it nor reported as missing it.
+    func allows(_ value: String) -> Bool {
+        guard case let .xmp(key) = field, let choices = Self.closedChoices[key] else { return true }
+        return choices.contains(value)
+    }
+}
+
 // MARK: - Constructors
 
 extension TagSlot {

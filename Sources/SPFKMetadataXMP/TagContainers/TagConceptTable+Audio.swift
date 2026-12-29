@@ -62,6 +62,7 @@ extension TagConceptTable {
             TagConcept("composer", TagSlot.native(.composer) + [.user("COMPOSER"), .aswg("composer"), .xmp(dm, "xmpDM:composer")]),
             TagConcept("copyright", TagSlot.native(.copyright) + [.xmp(dc, "dc:rights")], renderingContainers: [.id3, .riffInfo]),
             TagConcept("genre", TagSlot.native(.genre) + genre),
+            TagConcept("timeSignature", TagSlot.native(.timeSignature) + [TagSlot(.xmp, .xmp(TagSlot.timeSignature))]),
             TagConcept("category", TagSlot.native(.ucsCategory) + [.user("CATEGORY"), .aswg("category")]),
             TagConcept("subcategory", TagSlot.native(.ucsSubcategory) + [.user("SUBCATEGORY"), .aswg("subCategory")]),
             TagConcept("catID", TagSlot.native(.ucsCatID) + [.user("CATID"), .aswg("catId")]),

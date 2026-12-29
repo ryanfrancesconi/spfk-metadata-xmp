@@ -155,6 +155,28 @@ extension TagContainerCheckTests {
 
     // MARK: - XMP
 
+    /// XMP names eight signatures and `other`, which says nothing about the tag.
+    @Test(arguments: [("4/4", nil), ("4/8", nil), ("4/4", "other"), ("4/8", "other"), ("4/8", "3/4")] as [(String, String?)])
+    func aTimeSignatureIsWrittenToXMPOnlyWhereItHasAName(tag: String, stored: String?) async throws {
+        let property = stored.map { "<xmpDM:timeSignature>\($0)</xmpDM:timeSignature>" } ?? "<xmpDM:scene>1</xmpDM:scene>"
+        let url = try await wave(Fixture(tags: [.timeSignature: tag], packet: Self.packet(property)))
+
+        let concept = try check(url).concept("timeSignature")
+        let changes = try plan(url, TagSyncOptions(resolutionOrder: TagSyncOptions.defaultResolutionOrder)).changes
+
+        switch (tag, stored) {
+        case ("4/4", _):
+            #expect(changes.map(\.after) == ["4/4"])
+        case (_, "3/4"):
+            #expect(concept?.state == .conflict)
+            #expect(changes.isEmpty)
+        default:
+            #expect(concept?.state != .conflict)
+            #expect(concept?.missing.isEmpty != false)
+            #expect(changes.isEmpty)
+        }
+    }
+
     @Test func anXMPFillWritesTheSlotAndItsMirrorAgrees() async throws {
         let url = try await wave(Fixture(
             tags: [.title: "TrackTitle", .keywords: "rain; thunder"],

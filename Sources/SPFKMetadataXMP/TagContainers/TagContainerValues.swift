@@ -113,7 +113,8 @@ public struct TagContainerValues: Sendable {
         do {
             let read = try XMP.getProperties(requests, inPacket: packet)
 
-            for ((slot, _), items) in zip(keyed, read) {
+            // `other` stands for a time signature the property has no name for, so it says nothing.
+            for ((slot, key), items) in zip(keyed, read) where key != TagSlot.timeSignature || items != ["other"] {
                 set(items.joined(separator: "; "), for: slot)
             }
         } catch {

@@ -140,7 +140,7 @@ public enum TagSync {
         case .missing:
             guard options.fillMissing, let value = concept.values.first?.value else { return [] }
 
-            return concept.missing.map {
+            return concept.missing.filter { $0.allows(value) }.map {
                 TagSyncChange(concept: concept.concept.id, slot: $0, before: nil, after: value, kind: .fill, isList: isList)
             }
 
@@ -154,10 +154,10 @@ public enum TagSync {
 
             let target = TagValueComparison.normalized(winner.value, isList: isList)
 
-            let differing = concept.values.filter { TagValueComparison.normalized($0.value, isList: isList) != target }
+            let differing = concept.values.filter { $0.slot.allows(winner.value) && TagValueComparison.normalized($0.value, isList: isList) != target }
                 .map { TagSyncChange(concept: concept.concept.id, slot: $0.slot, before: $0.value, after: winner.value, kind: .resolve, isList: isList) }
 
-            let empty = concept.missing.map {
+            let empty = concept.missing.filter { $0.allows(winner.value) }.map {
                 TagSyncChange(concept: concept.concept.id, slot: $0, before: nil, after: winner.value, kind: .resolve, isList: isList)
             }
 
