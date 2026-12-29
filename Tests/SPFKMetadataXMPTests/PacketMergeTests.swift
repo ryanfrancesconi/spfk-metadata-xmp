@@ -58,4 +58,35 @@ struct PacketMergeTests {
             XMPPropertyKey(namespace: Self.photoshop, path: "photoshop:City"),
         ])
     }
+
+    private static func title(_ text: String) -> String {
+        "<dc:title><rdf:Alt><rdf:li xml:lang=\"x-default\">\(text)</rdf:li></rdf:Alt></dc:title>"
+    }
+
+    private static func subject(_ items: String...) -> String {
+        "<dc:subject><rdf:Bag>\(items.map { "<rdf:li>\($0)</rdf:li>" }.joined())</rdf:Bag></dc:subject>"
+    }
+
+    /// Each form a property takes is read as text, a struct as none.
+    @Test func changesCarryTheTextOfEachForm() throws {
+        let details = { (city: String) in "<photoshop:Info rdf:parseType=\"Resource\"><photoshop:Place>\(city)</photoshop:Place></photoshop:Info>" }
+        let baseline = Self.packet(Self.title("Old") + Self.subject("a", "b") + "<photoshop:City>Porto</photoshop:City>" + details("x"))
+        let edited = Self.packet(Self.title("New") + Self.subject("a", "c") + "<photoshop:State>Faro</photoshop:State>" + details("y"))
+
+        let changes = try XMP.propertyChanges(from: baseline, to: edited)
+        #expect(changes.map(\.key.path) == ["dc:subject", "dc:title", "photoshop:City", "photoshop:Info", "photoshop:State"])
+        #expect(changes.map(\.before) == [["a", "b"], ["Old"], ["Porto"], [], []])
+        #expect(changes.map(\.after) == [["a", "c"], ["New"], [], [], ["Faro"]])
+        #expect(changes.map(\.isRemoval) == [false, false, true, false, false])
+    }
+
+    /// The named properties go back, one the source lacks is removed, and the rest of the edit stays.
+    @Test func replacingPutsBackOnlyTheNamedProperties() throws {
+        let baseline = Self.packet(Self.title("Old") + "<photoshop:City>Porto</photoshop:City>")
+        let edited = Self.packet(Self.title("New") + "<photoshop:City>Faro</photoshop:City><photoshop:State>Algarve</photoshop:State>")
+        let keys = ["photoshop:City", "photoshop:State"].map { XMPPropertyKey(namespace: Self.photoshop, path: $0) }
+
+        let replaced = try XMP.replacing(keys, from: baseline, inPacket: edited)
+        #expect(try XMP.propertyChanges(from: baseline, to: replaced).map(\.after) == [["New"]])
+    }
 }

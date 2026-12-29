@@ -31,6 +31,13 @@ NS_ASSUME_NONNULL_BEGIN
                                            onto:(nullable NSString *)current
                                           error:(NSError * _Nullable * _Nullable)error;
 
+/// `packet` with each of `keys`, as `[namespace, path]`, replaced by `source`'s or removed where
+/// `source` lacks it. An empty string when the result holds no properties.
++ (nullable NSString *)replaceProperties:(nonnull NSArray<NSArray<NSString *> *> *)keys
+                              fromPacket:(nullable NSString *)source
+                                inPacket:(nonnull NSString *)packet
+                                   error:(NSError * _Nullable * _Nullable)error;
+
 /// Applies the writes to `packet` (nil or empty for a new one), serialized as `mergeChangesFromBaseline`
 /// serializes. Properties not written are kept. An empty string when the result holds no properties.
 + (nullable NSString *)applyProperties:(nonnull NSArray<XMPPropertyWriteEntry *> *)properties

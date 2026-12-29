@@ -94,6 +94,31 @@ static NSString *nsString(const std::string &value) {
     return nsString(merged);
 }
 
++ (nullable NSString *)replaceProperties:(NSArray<NSArray<NSString *> *> *)keys
+                              fromPacket:(nullable NSString *)source
+                                inPacket:(NSString *)packet
+                                   error:(NSError * _Nullable * _Nullable)error {
+    std::vector<XMPUtil::PropertyKey> propertyKeys;
+    propertyKeys.reserve(keys.count);
+
+    for (NSArray<NSString *> *key in keys) {
+        if (key.count == 2) propertyKeys.push_back({ key[0].UTF8String, key[1].UTF8String });
+    }
+
+    std::string sourceString = source == nil ? "" : source.UTF8String;
+    std::string result;
+    std::string errorMessage;
+
+    if (!XMPUtil::replacePacketProperties(
+            propertyKeys, source == nil ? nullptr : &sourceString, packet.UTF8String, &result, &errorMessage
+        )) {
+        if (error != nullptr) *error = makeError(errorMessage);
+        return nil;
+    }
+
+    return nsString(result);
+}
+
 + (nullable NSString *)applyProperties:(NSArray<XMPPropertyWriteEntry *> *)properties
                               toPacket:(nullable NSString *)packet
                                  error:(NSError * _Nullable * _Nullable)error {

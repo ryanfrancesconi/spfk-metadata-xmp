@@ -220,6 +220,39 @@ bool XMPUtil::mergeXMPChanges(
     return true;
 }
 
+bool XMPUtil::replacePacketProperties(
+    const vector<PropertyKey>& keys,
+    const string* source,
+    const string& packet,
+    string* result,
+    string* errorMessage
+) {
+    if (result == nullptr) return false;
+
+    XMPLifecycleCXX::initialize();
+    std::lock_guard<std::mutex> lock(XMPLifecycleCXX::operationMutex);
+
+    SXMPMeta meta;
+    if (!XMPUtil::parsePacket(packet, &meta, errorMessage)) return false;
+
+    try {
+        SXMPMeta sourceMeta;
+        if (source != nullptr) sourceMeta = XMPUtil::createXMPFromRDF(*source);
+
+        XMPUtil::applyTopLevelProperties(sourceMeta, &meta, keys);
+
+        result->clear();
+        if (hasProperties(meta)) {
+            meta.SerializeToBuffer(result);
+        }
+    } catch (XMP_Error & e) {
+        if (errorMessage != nullptr) *errorMessage = e.GetErrMsg();
+        return false;
+    }
+
+    return true;
+}
+
 bool XMPUtil::applyPropertyWrites(
     const string* packet,
     const vector<XMPPropertyWrite>& properties,

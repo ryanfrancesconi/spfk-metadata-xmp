@@ -141,6 +141,16 @@ public:
         std::string* errorMessage
     );
 
+    /// `packet` with each of `keys` replaced by `source`'s (null for none), or removed where
+    /// `source` lacks it, serialized as `mergeXMPChanges` does.
+    static bool replacePacketProperties(
+        const std::vector<PropertyKey>& keys,
+        const std::string* source,
+        const std::string& packet,
+        std::string* result,
+        std::string* errorMessage
+    );
+
     /// Applies `properties` to `packet` (null for an empty one) in memory and serializes the
     /// result as `mergeXMPChanges` does. Properties not written are kept. `result` is empty when
     /// the packet holds no properties afterwards. A packet holding no properties is refused.
