@@ -37,7 +37,7 @@ class FileTests: BinTestCase {
 
         let xmp2 = try XMPDynamicMedia(url: url)
 
-        #expect(try AEXMLDocument(fromString: string).xml == xmp2.document.xml)
+        #expect(try AEXMLDocument(fromString: string).xml == xmp2.xml)
     }
 
     @Test func writeID3_XMP() async throws {
@@ -160,7 +160,7 @@ class FileTests: BinTestCase {
         #expect(result.count == urls.count)
 
         for item in result {
-            #expect(item.title == "Stonehenge", "\(item.document.xml)")
+            #expect(item.title == "Stonehenge", "\(item.xml)")
         }
     }
 
@@ -261,7 +261,7 @@ class FileTests: BinTestCase {
         #expect(results.count == totalCount, "Expected \(totalCount), got \(results.count)")
 
         for item in results {
-            #expect(item.title == "Stonehenge", "\(item.document.xml)")
+            #expect(item.title == "Stonehenge", "\(item.xml)")
         }
     }
 

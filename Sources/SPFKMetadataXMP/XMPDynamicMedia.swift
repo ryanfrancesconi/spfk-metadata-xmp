@@ -1,6 +1,6 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-metadata-xmp
 
-@preconcurrency import AEXML
+import AEXML
 import CoreMedia
 import Foundation
 import SPFKBase
@@ -34,7 +34,11 @@ public struct XMPDynamicMedia: Equatable, Sendable {
             && lhs.keywords == rhs.keywords
     }
 
-    public private(set) var document: AEXMLDocument
+    /// The packet parsed from; ``xml`` applies the edited fields to a fresh parse of it.
+    let source: String
+
+    /// The values of ``XMPEdit/productionElements``, the only editable ones.
+    var productionValues: [XMPElement: String] = [:]
 
     /**
      Read from the packet at parse; titles are written through `XMPMetadata`.
@@ -183,18 +187,19 @@ public struct XMPDynamicMedia: Equatable, Sendable {
     /// Create a XMPDynamicMedia struct by passing it a XMP xml string
     /// - Parameter xml: a valid xml string
     public init(xml: String) throws {
-        let doc = try AEXMLDocument(xml: xml)
-        self.init(document: doc)
+        try self.init(document: AEXMLDocument(xml: xml), source: xml)
     }
 
-    /// All Inits resolve here.
-    ///
     /// Create a XMPDynamicMedia struct by passing it a valid AEXMLDocument. This isn't an exhaustive parse, but
     /// currently only containing items of interest to us.
     ///
-    /// - Parameter doc: an `AEXMLDocument`
+    /// - Parameter doc: an `AEXMLDocument`. Later changes to it are not seen.
     public init(document doc: AEXMLDocument) {
-        document = doc
+        self.init(document: doc, source: doc.xml)
+    }
+
+    private init(document doc: AEXMLDocument, source: String) {
+        self.source = source
 
         // <rdf:RDF><<rdf:Description>
         guard let desc = doc.root[.rdf]?[.description] else {
@@ -202,6 +207,7 @@ public struct XMPDynamicMedia: Equatable, Sendable {
             return
         }
 
+        productionValues = Self.productionValues(in: desc)
         title = desc[.title]?[.alt]?[.li]?.value
 
         if let items = desc[.subject]?[.bag]?[.li]?.all {

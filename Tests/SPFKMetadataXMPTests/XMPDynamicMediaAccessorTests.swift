@@ -76,6 +76,19 @@ struct XMPMetadataAccessorTests {
         #expect(reparsed.scene == nil)
     }
 
+    @Test("editing a copy leaves the original unchanged")
+    func editingACopyLeavesTheOriginal() {
+        var original = XMPDynamicMedia()
+        original.scene = "First"
+
+        var copy = original
+        copy.scene = "Second"
+
+        #expect(original.scene == "First")
+        #expect(!original.xml.contains("Second"))
+        #expect(copy.xml.contains("Second"))
+    }
+
     // MARK: - A field stored as an attribute
 
     private static let attributeFormPacket = """
