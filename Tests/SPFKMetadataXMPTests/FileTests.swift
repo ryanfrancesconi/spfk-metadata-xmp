@@ -1,4 +1,3 @@
-import AEXML
 import Foundation
 import SPFKBase
 import SPFKBaseTesting
@@ -37,7 +36,7 @@ class FileTests: BinTestCase {
 
         let xmp2 = try XMPDynamicMedia(url: url)
 
-        #expect(try AEXMLDocument(fromString: string).xml == xmp2.xml)
+        #expect(try XMLTree(string) == XMLTree(xmp2.xml))
     }
 
     @Test func writeID3_XMP() async throws {
