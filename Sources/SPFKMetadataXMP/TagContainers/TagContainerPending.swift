@@ -36,7 +36,7 @@ extension StoredAudioMetadata {
         if dirtyFlags.contains(.tags) {
             for key in TagKey.allCases {
                 let pending = description.tagProperties.tags[key]
-                let saved = tags.tags[key] ?? (infoContainer == nil ? nil : info.tags[key])
+                let saved = tags.tags[key] ?? (infoContainer == nil ? nil : info.tags[key]) ?? appleLoop.tags[key]
                 guard pending != saved else { continue }
 
                 result.tags.tags[key] = pending

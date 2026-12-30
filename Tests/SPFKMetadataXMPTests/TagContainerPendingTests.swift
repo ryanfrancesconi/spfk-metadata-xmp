@@ -79,6 +79,20 @@ extension TagContainerCheckTests {
         #expect(!values.containers.contains(.bext))
     }
 
+    /// A save leaves an Apple Loop's strings in their own chunk, so no container gains them.
+    @Test func anAppleLoopsStringsAreNoPendingEdit() {
+        var stored = StoredAudioMetadata(fileType: .caf)
+        stored.tags.tags = [.title: "Rain"]
+        stored.appleLoop = TagData(tags: [.genre: "Dubstep", .timeSignature: "4/4"])
+
+        var description = MetaAudioFileDescription(url: URL(fileURLWithPath: "/loop.caf"), fileType: .caf)
+        description.tagProperties.tags = [.title: "Storm", .genre: "Dubstep", .timeSignature: "6/8"]
+
+        let pending = stored.overlaying(description, dirtyFlags: [.tags])
+        #expect(pending.tags.tags == [.title: "Storm", .timeSignature: "6/8"])
+        #expect(pending.info.tags == [.title: "Storm", .timeSignature: "6/8"])
+    }
+
     @Test func aPendingPacketIsReadOnlyUnderTheXMPFlag() async throws {
         let url = try await wave(Fixture(user: ["FXNAME": "Rain"], packet: Self.packet(Self.alt("dc:title", "Rain"))))
         var description = try await MetaAudioFileDescription(parsing: url)
