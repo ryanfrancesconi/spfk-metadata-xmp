@@ -1,8 +1,8 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-metadata-xmp
 
-import AEXML
 import Foundation
 import SPFKBase
+import SPFKXML
 
 // MARK: - Editable xmpDM fields
 
@@ -43,35 +43,41 @@ extension XMPDynamicMedia {
         set { setValue(newValue, for: .shotLocation) }
     }
 
-    /// The packet re-serialized with any edited fields applied. Everything this type doesn't model
-    /// is kept.
+    /// The packet with any edited fields applied, everything else kept: comments, processing
+    /// instructions and layout included. The text it was read from while nothing is edited.
     public var xml: String {
-        let doc: AEXMLDocument
+        var document: MarkupDocument
 
         do {
-            doc = try AEXMLDocument(xml: source)
+            document = try MarkupDocument(xml: source)
         } catch {
             Log.error("XMP packet no longer parses, returning it unedited:", error)
             return source
         }
 
-        guard let desc = doc.root[.rdf]?[.description] else {
+        guard let description = document.root[.rdf]?[.description] else {
             if productionValues.isNotEmpty {
                 Log.error("Failed to find RDF description; edited fields are not in the packet")
             }
-            return doc.xml
+            return source
         }
 
-        let stored = Self.productionValues(in: desc)
+        let stored = Self.productionValues(in: description)
+        let edited = XMPEdit.productionElements.filter { productionValues[$0] != stored[$0] }
+        guard edited.isNotEmpty else { return source }
 
-        for element in XMPEdit.productionElements where productionValues[element] != stored[element] {
-            Self.write(productionValues[element], for: element, to: desc)
+        document.root.updateFirst(XMPElement.rdf.rawValue) { rdf in
+            rdf.updateFirst(XMPElement.description.rawValue) { description in
+                for element in edited {
+                    Self.write(productionValues[element], for: element, to: &description)
+                }
+            }
         }
 
-        return doc.xml
+        return document.serialized
     }
 
-    static func productionValues(in desc: AEXMLElement) -> [XMPElement: String] {
+    static func productionValues(in desc: MarkupElement) -> [XMPElement: String] {
         XMPEdit.productionElements.reduce(into: [:]) { $0[$1] = desc.value(for: $1) }
     }
 
@@ -84,19 +90,14 @@ extension XMPDynamicMedia {
         productionValues[element] = value?.isEmpty == true ? nil : value
     }
 
-    private static func write(_ value: String?, for element: XMPElement, to desc: AEXMLElement) {
+    private static func write(_ value: String?, for element: XMPElement, to description: inout MarkupElement) {
         // The attribute form would otherwise shadow a clear or survive as a second copy beside the child.
-        desc.attributes[element.rawValue] = nil
+        description.attributes[element.rawValue] = nil
 
-        guard let value else {
-            desc[element]?.removeFromParent()
-            return
-        }
-
-        if let existing = desc[element] {
-            existing.value = value
+        if let value {
+            description.updateOrAdd(element.rawValue) { $0.text = value }
         } else {
-            desc.addChild(name: element.rawValue, value: value)
+            description.removeAll(named: element.rawValue)
         }
     }
 }

@@ -125,4 +125,66 @@ struct XMPMetadataAccessorTests {
         #expect(metadata.scene == "B")
         #expect(Self.sceneOccurrences(in: metadata.xml) == 1, "\(metadata.xml)")
     }
+
+    // MARK: - A packet as another app wrote it
+
+    private static let wrappedPacket = """
+    <?xpacket begin="\u{FEFF}" id="W5M0MpCehiHzreSzNTczkc9d"?>
+    <x:xmpmeta xmlns:x="adobe:ns:meta/">
+     <rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+      <rdf:Description rdf:about="" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/">
+       <!-- from the camera report -->
+       <xmpDM:scene>A</xmpDM:scene>
+       <xmpDM:logComment> two  spaces </xmpDM:logComment>
+       <dc:subject><rdf:Bag><rdf:li>one</rdf:li><rdf:li>two</rdf:li></rdf:Bag></dc:subject>
+      </rdf:Description>
+     </rdf:RDF>
+    </x:xmpmeta>
+                                                                                                        
+    <?xpacket end="w"?>
+    """
+
+    @Test("an edit keeps the comments and the packet wrapper, and the toolkit reads only that edit")
+    func anEditKeepsTheRestOfThePacket() throws {
+        var metadata = try XMPDynamicMedia(xml: Self.wrappedPacket)
+        metadata.scene = "B"
+        let edited = metadata.xml
+
+        #expect(edited.contains("<!-- from the camera report -->"))
+        #expect(edited.hasPrefix("<?xpacket begin=\"\u{FEFF}\" id="))
+        #expect(edited.hasSuffix("<?xpacket end=\"w\"?>"))
+        #expect(try XMP.changedProperties(from: Self.wrappedPacket, to: edited).map(\.path) == ["xmpDM:scene"])
+
+        let merged = try #require(try XMP.merging(changesFrom: Self.wrappedPacket, to: edited, onto: Self.wrappedPacket))
+        #expect(try XMPDynamicMedia(xml: merged).scene == "B")
+        #expect(try XMP.changedProperties(from: Self.wrappedPacket, to: merged).map(\.path) == ["xmpDM:scene"])
+    }
+
+    /// A caller compares it with the text it holds to tell whether anything was edited. The second
+    /// packet is in the form library rows were stored in before.
+    @Test("an unedited packet is returned as it was read", arguments: [
+        wrappedPacket,
+        """
+        <?xml version="1.0" encoding="utf-8" standalone="no"?>
+        <x:xmpmeta xmlns:x="adobe:ns:meta/">
+        \t<rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        \t\t<rdf:Description rdf:about="" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/">
+        \t\t\t<xmpDM:logComment>&quot;a&quot;&#10;it&apos;s</xmpDM:logComment>
+        \t\t\t<xmpDM:scene />
+        \t\t</rdf:Description>
+        \t</rdf:RDF>
+        </x:xmpmeta>
+        """,
+    ])
+    func anUneditedPacketIsReturnedAsRead(packet: String) throws {
+        var metadata = try XMPDynamicMedia(xml: packet)
+        #expect(metadata.xml == packet)
+
+        let scene = metadata.scene
+        metadata.scene = "Changed"
+        #expect(metadata.xml != packet)
+
+        metadata.scene = scene
+        #expect(metadata.xml == packet)
+    }
 }

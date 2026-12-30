@@ -59,4 +59,27 @@ struct XMPMarkerTrackRateTests {
         #expect(marker.frameRate == .fps23_976)
         #expect(marker.startFrame == frames)
     }
+
+    /// Two tracks, and a marker list outside any track, which counts in the file's rate.
+    @Test func eachMarkerListIsTimedByItsOwnTrack() throws {
+        let markers = { (name: String) in
+            "<xmpDM:markers><rdf:Seq><rdf:li rdf:parseType=\"Resource\"><xmpDM:startTime>100</xmpDM:startTime>"
+                + "<xmpDM:name>\(name)</xmpDM:name></rdf:li></rdf:Seq></xmpDM:markers>"
+        }
+        let track = { (rate: String, name: String) in
+            "<rdf:li rdf:parseType=\"Resource\"><xmpDM:frameRate>\(rate)</xmpDM:frameRate>\(markers(name))</rdf:li>"
+        }
+        let xml = """
+        <x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+        <rdf:Description rdf:about="" xmlns:xmpDM="http://ns.adobe.com/xmp/1.0/DynamicMedia/">
+        <xmpDM:videoFrameRate>25</xmpDM:videoFrameRate>
+        <xmpDM:Tracks><rdf:Bag>\(track("f50", "a"))\(track("f100", "b"))</rdf:Bag></xmpDM:Tracks>
+        \(markers("c"))
+        </rdf:Description></rdf:RDF></x:xmpmeta>
+        """
+
+        let read = try #require(try XMPDynamicMedia(xml: xml).markers)
+        #expect(read.map(\.name) == ["a", "b", "c"])
+        #expect(read.map(\.time) == [2, 1, 4])
+    }
 }

@@ -1,11 +1,11 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-metadata-xmp
 
-import AEXML
 import CoreMedia
 import Foundation
 import SPFKBase
 import SPFKTime
 import SPFKUtils
+import SPFKXML
 import SwiftExtensions
 import SwiftTimecode
 
@@ -159,20 +159,22 @@ public struct XMPDynamicMedia: Equatable, Sendable {
     /// Declares only the `xmpDM` namespace, since that's the only one these
     /// editable fields write into.
     public init() {
-        let doc = AEXMLDocument()
-        let xmpmeta = doc.addChild(name: "x:xmpmeta", attributes: ["xmlns:x": "adobe:ns:meta/"])
-        let rdf = xmpmeta.addChild(
+        let description = MarkupElement(name: XMPElement.description.rawValue, attributes: [
+            "rdf:about": "",
+            "xmlns:xmpDM": "http://ns.adobe.com/xmp/1.0/DynamicMedia/",
+        ])
+        let rdf = MarkupElement(
             name: XMPElement.rdf.rawValue,
-            attributes: ["xmlns:rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"]
+            attributes: ["xmlns:rdf": "http://www.w3.org/1999/02/22-rdf-syntax-ns#"],
+            children: [.element(description)]
         )
-        rdf.addChild(
-            name: XMPElement.description.rawValue,
-            attributes: [
-                "rdf:about": "",
-                "xmlns:xmpDM": "http://ns.adobe.com/xmp/1.0/DynamicMedia/",
-            ]
-        )
-        self.init(document: doc)
+        let document = MarkupDocument(root: MarkupElement(
+            name: "x:xmpmeta",
+            attributes: ["xmlns:x": "adobe:ns:meta/"],
+            children: [.element(rdf)]
+        ))
+
+        self.init(document: document, source: document.serialized)
     }
 
     /// Create a XMPDynamicMedia struct by passing it a URL to a file.
@@ -184,34 +186,27 @@ public struct XMPDynamicMedia: Equatable, Sendable {
         try self.init(xml: xmlString)
     }
 
-    /// Create a XMPDynamicMedia struct by passing it a XMP xml string
+    /// Create a XMPDynamicMedia struct by passing it a XMP xml string. This isn't an exhaustive parse, but
+    /// currently only containing items of interest to us.
     /// - Parameter xml: a valid xml string
     public init(xml: String) throws {
-        try self.init(document: AEXMLDocument(xml: xml), source: xml)
+        try self.init(document: MarkupDocument(xml: xml), source: xml)
     }
 
-    /// Create a XMPDynamicMedia struct by passing it a valid AEXMLDocument. This isn't an exhaustive parse, but
-    /// currently only containing items of interest to us.
-    ///
-    /// - Parameter doc: an `AEXMLDocument`. Later changes to it are not seen.
-    public init(document doc: AEXMLDocument) {
-        self.init(document: doc, source: doc.xml)
-    }
-
-    private init(document doc: AEXMLDocument, source: String) {
+    private init(document: MarkupDocument, source: String) {
         self.source = source
 
         // <rdf:RDF><<rdf:Description>
-        guard let desc = doc.root[.rdf]?[.description] else {
+        guard let desc = document.root[.rdf]?[.description] else {
             Log.error("Failed to find RDF description")
             return
         }
 
         productionValues = Self.productionValues(in: desc)
-        title = desc[.title]?[.alt]?[.li]?.value
+        title = desc[.title]?[.alt]?[.li]?.trimmedText
 
-        if let items = desc[.subject]?[.bag]?[.li]?.all {
-            keywords = items.compactMap(\.value)
+        if let bag = desc[.subject]?[.bag] {
+            keywords = bag.elements(named: XMPElement.li.rawValue).compactMap(\.trimmedText)
         }
 
         creatorTool = desc.value(for: .creatorTool)
@@ -248,32 +243,15 @@ public struct XMPDynamicMedia: Equatable, Sendable {
         }
 
         // tracks location might not be consistent so search for the first occurrence of it
-        let trackList = desc.allDescendants { element in
-            element.name == XMPElement.tracks.rawValue
-        }
-
         // there can be more than one track
-        if let track = trackList.first,
+        if let track = desc.descendants(named: XMPElement.tracks.rawValue).first,
             let list = track[.bag]?[.li]
         {
             trackType = list.value(for: .trackType)
             trackName = list.value(for: .trackName)
         }
 
-        // Marker can appear in more than one place
-        let markerList = desc.allDescendants { element in
-            element.name == XMPElement.markers.rawValue
-        }
-
-        var allMarkers = [XMPMarker]()
-        for list in markerList {
-            if let elements = list[.seq]?[.li]?.all {
-                let trackRate = list.parent?.value(for: .trackFrameRate).flatMap(Self.parseTrackRate)
-                allMarkers += parseMarkers(elements: elements, trackRate: trackRate) ?? []
-            }
-        }
-
-        markers = allMarkers
+        markers = parseMarkers(in: desc)
 
         if let value = desc.value(for: .startTimeScale)?.int32 {
             startTimeScale = CMTimeScale(value)
@@ -294,7 +272,7 @@ public struct XMPDynamicMedia: Equatable, Sendable {
          <xmpDM:scale>1/2500</xmpDM:scale>
      </xmpDM:duration>
      */
-    private func parseDuration(element: AEXMLElement) -> TimeInterval? {
+    private func parseDuration(element: MarkupElement) -> TimeInterval? {
         guard let frameCount = element.value(for: .value)?.double,
             let scale = element.value(for: .scale),
             let frameDuration = CMTimeString.parse(string: scale)?.seconds
@@ -305,7 +283,7 @@ public struct XMPDynamicMedia: Equatable, Sendable {
         return frameCount * frameDuration
     }
 
-    private func parseTimecode(element: AEXMLElement) -> Timecode? {
+    private func parseTimecode(element: MarkupElement) -> Timecode? {
         guard let value = element.value(for: .timeFormat),
             let timeFormat = FrameRate(rawValue: value),
             let timeValue = element.value(for: .timeValue)
@@ -318,6 +296,20 @@ public struct XMPDynamicMedia: Equatable, Sendable {
         guard timecode.invalidComponents.isEmpty else { return nil }
 
         return timecode
+    }
+
+    /// Every marker list below `parent`, a track or not, in document order.
+    private func parseMarkers(in parent: MarkupElement) -> [XMPMarker] {
+        parent.elements.flatMap { child in
+            var found = [XMPMarker]()
+
+            if child.name == XMPElement.markers.rawValue, let list = child[.seq] {
+                let trackRate = parent.value(for: .trackFrameRate).flatMap(Self.parseTrackRate)
+                found = parseMarkers(elements: list.elements(named: XMPElement.li.rawValue), trackRate: trackRate) ?? []
+            }
+
+            return found + parseMarkers(in: child)
+        }
     }
 
     /**
@@ -337,7 +329,7 @@ public struct XMPDynamicMedia: Equatable, Sendable {
      </rdf:li>
      */
     /// Markers count in their track's rate when the track states one, else in the file's frame rate.
-    private func parseMarkers(elements: [AEXMLElement], trackRate: (numerator: Int, denominator: Int)?) -> [XMPMarker]? {
+    private func parseMarkers(elements: [MarkupElement], trackRate: (numerator: Int, denominator: Int)?) -> [XMPMarker]? {
         let unitsPerSecond: Double
         let timecodeRate: TimecodeFrameRate?
 

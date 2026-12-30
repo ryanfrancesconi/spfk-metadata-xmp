@@ -20,6 +20,7 @@ let package = Package(
         .package(url: "https://github.com/ryanfrancesconi/spfk-metadata-image", from: "2.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-time", from: "1.1.3"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-utils", from: "1.6.1"),
+        .package(url: "https://github.com/ryanfrancesconi/spfk-xml", from: "1.0.0"),
         .package(url: "https://github.com/ryanfrancesconi/spfk-testing", from: "1.1.0"),
     ],
     targets: [
@@ -33,6 +34,7 @@ let package = Package(
                 .product(name: "SPFKMetadataImage", package: "spfk-metadata-image"),
                 .product(name: "SPFKTime", package: "spfk-time"),
                 .product(name: "SPFKUtils", package: "spfk-utils"),
+                .product(name: "SPFKXML", package: "spfk-xml"),
             ]
         ),
         .target(

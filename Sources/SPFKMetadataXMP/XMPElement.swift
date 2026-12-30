@@ -1,8 +1,8 @@
 // Copyright Ryan Francesconi. All Rights Reserved. Revision History at https://github.com/ryanfrancesconi/spfk-metadata-xmp
 
-import AEXML
 import Foundation
 import SPFKUtils
+import SPFKXML
 
 /// https://www.adobe.io/xmp/docs/XMPNamespaces/
 /// https://www.w3.org/TR/rdf-syntax-grammar/
@@ -90,14 +90,13 @@ public enum XMPElement: String, Sendable {
     case cameraModel = "xmpDM:cameraModel"
 }
 
-extension AEXMLElement {
-    public subscript(key: XMPElement) -> AEXMLElement? {
-        let value = self[key.rawValue]
-        guard value.error == nil else { return nil }
-        return value
+extension MarkupElement {
+    /// The first child element of this kind.
+    public subscript(key: XMPElement) -> MarkupElement? {
+        first(key.rawValue)
     }
 
-    /// The value of `key` on this element, whether it was serialized as a child element or as an
+    /// The trimmed value of `key` on this element, whether it was serialized as a child element or as an
     /// attribute of the same qualified name.
     ///
     /// RDF permits both spellings for a simple property and writers disagree: Premiere emits
@@ -105,6 +104,6 @@ extension AEXMLElement {
     /// `xmpDM:timeValue="01;00;00;01"` on the enclosing element. Reading only children silently
     /// drops the whole attribute form.
     public func value(for key: XMPElement) -> String? {
-        self[key]?.value ?? attributes[key.rawValue]
+        self[key]?.trimmedText ?? attributes[key.rawValue]
     }
 }
