@@ -11,6 +11,7 @@ public struct XMPPropertyChange: Hashable, Sendable {
     /// The text before and after: one value, or an array's items. Empty when that packet lacks the
     /// property, and for a struct, which has no text of its own.
     public let before: [String]
+
     public let after: [String]
 
     public let isRemoval: Bool
