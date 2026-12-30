@@ -1,4 +1,3 @@
-import AEXML
 import Foundation
 @testable import SPFKMetadataXMP
 import SwiftTimecode

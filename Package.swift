@@ -75,6 +75,7 @@ let package = Package(
                 .product(name: "SPFKBase", package: "spfk-base"),
                 .product(name: "SPFKTesting", package: "spfk-testing"),
                 .product(name: "SPFKBaseTesting", package: "spfk-base"),
+                .product(name: "SPFKXML", package: "spfk-xml"),
             ],
             resources: [.process("Resources")],
         ),

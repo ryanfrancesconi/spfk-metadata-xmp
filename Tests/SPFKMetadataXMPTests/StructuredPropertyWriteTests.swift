@@ -1,10 +1,10 @@
-import AEXML
 import Foundation
 import SPFKBase
 import SPFKBaseTesting
 import SPFKMetadataImage
 import SPFKMetadataXMP
 import SPFKTesting
+import SPFKXML
 import Testing
 
 /// Verifies `XMP.setProperty`/`setArrayProperty`/`setProperties` use the
@@ -248,10 +248,10 @@ class StructuredPropertyWriteTests: BinTestCase {
         metadata.creators = ["Second Unit", "First Unit"]
         try VideoXMP.writeMetadata(metadata, url: url)
 
-        let document = try AEXMLDocument(xml: try xmp.parse(url: url))
-        let creator = try #require(document.allDescendants(where: { $0.name == "dc:creator" }).first)
-        let seq = creator.children.first { $0.name == "rdf:Seq" }
+        let document = try MarkupDocument(xml: xmp.parse(url: url))
+        let creator = try #require(document.root.descendants(named: "dc:creator").first)
+        let seq = creator.first("rdf:Seq")
 
-        #expect(seq?.children.map(\.string) == ["Second Unit", "First Unit"], "\(creator.xml)")
+        #expect(seq?.elements.map(\.trimmedText) == ["Second Unit", "First Unit"], "\(creator.serialized)")
     }
 }
