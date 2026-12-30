@@ -14,10 +14,12 @@ extension MetaAudioFileDescription {
     /// in the same save as the native chunks. The toolkit never opens the file for update.
     /// `xmpEdit.baseline` is what ``XMP/parseStored(url:)`` read.
     /// Reconciled: the native save runs first, then the toolkit applies the edit.
-    public mutating func save(dirtyFlags: Set<MetadataDirtyFlag>, xmpEdit: XMPEdit?) throws {
+    ///
+    /// Returns what ``save(dirtyFlags:storedXMPPacket:)`` does.
+    @discardableResult
+    public mutating func save(dirtyFlags: Set<MetadataDirtyFlag>, xmpEdit: XMPEdit?) throws -> Set<MetadataSaveNote> {
         guard let xmpEdit else {
-            try save(dirtyFlags: dirtyFlags)
-            return
+            return try save(dirtyFlags: dirtyFlags)
         }
 
         switch XMPContainerPolicy(url: url) {
@@ -38,10 +40,11 @@ extension MetaAudioFileDescription {
                 packet = merged.map { .replace($0) } ?? .remove
             }
 
-            try save(dirtyFlags: dirtyFlags, storedXMPPacket: packet)
+            return try save(dirtyFlags: dirtyFlags, storedXMPPacket: packet)
 
         case .reconciled:
             try saveReconciled(dirtyFlags: dirtyFlags, xmpEdit: xmpEdit)
+            return []
 
         case .unsupported, nil:
             throw MetadataError.unsupportedFormat(fileType?.utType, .xmp)
